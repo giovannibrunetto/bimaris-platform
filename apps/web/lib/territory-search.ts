@@ -22,7 +22,32 @@ const meanings = [
   /^(degust\w*|vin[oi]|cantin\w*|sapori|gastronom\w*)$/,
   /^(event[oi]|appuntament\w*|manifestazion\w*)$/,
   /^(borg[oh]i?|villagg\w*)$/,
+  /^(teatr\w*|spettacol\w*|commedi\w*|prosa|dramm\w*|palcoscenic\w*)$/,
+  /^(music\w*|concert\w*|jazz|orchestr\w*|band|live|dj)$/,
+  /^(mostr\w*|esposizion\w*|galleri\w*|vernissage|arte|artistic\w*)$/,
+  /^(sagr\w*|gastronom\w*|enogastronom\w*|food)$/,
+  /^(mercatin\w*|fier\w*|mercato)$/,
+  /^(natal\w*|presepi?\w*|capodann\w*|befan\w*|festiv\w*)$/,
 ];
+
+const appointmentGenres: [RegExp, string][] = [
+  [/teatr|spettacol|commedi|dramm|palcoscenic|sipario|prosa|compagnia|cabaret/i, "teatro spettacoli teatrali spettacolo prosa"],
+  [/concert|music|jazz|orchestr|coro|quartet|live|dj\b|band|festival|opera|lirica/i, "musica concerto concerti spettacolo musicale"],
+  [/mostr|esposizion|galleri|vernissage|museo|arte\b|artistic/i, "mostra mostre arte esposizione cultura"],
+  [/sagr|degust|gastronom|enogastronom|vino|cantina|food|cibo/i, "sagra sagre gastronomia degustazione sapori"],
+  [/mercatin|fiera|mercato/i, "mercatini mercato fiera"],
+  [/natal|presepe|babbo|befana|immacolata|capodanno|christmas|villaggio/i, "natale natalizio feste presepe"],
+  [/bambin|famigli|ragazz|piccol|giostr|burattin|marionett|laboratorio/i, "bambini famiglie ragazzi"],
+  [/escursion|trekking|cammin|sentier|passeggiat/i, "escursione trekking passeggiata natura"],
+  [/libro|libri|presentazione|convegno|incontro|conferenza|cinema|film|proiezion/i, "cultura incontro libri cinema"],
+  [/volley|pallavolo|basket|calcio|torneo|campionato|gara|sport|maratona/i, "sport campionato torneo"],
+];
+
+/** Genre synonyms for an appointment, derived from its title and venue; used only as search keywords. */
+export function appointmentSearchKeywords(title: string, location?: string | null): string {
+  const text = `${title} ${location ?? ""}`;
+  return ["evento appuntamento", ...appointmentGenres.filter(([pattern]) => pattern.test(text)).map(([, words]) => words)].join(" ");
+}
 
 const romeDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" });
 const weekdays = ["domenica", "lunedi", "martedi", "mercoledi", "giovedi", "venerdi", "sabato"];
