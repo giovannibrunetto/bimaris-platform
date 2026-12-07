@@ -7,6 +7,7 @@ const STAGING_ORIGINS = [
   "https://bimaris-platform-git-fix-dt16-is-347443-giovannibrunetto84-1508.vercel.app",
   "https://bimaris-platform-git-staging-giovannibrunetto84-1508.vercel.app",
   "https://bimaris-platform-git-integration-cb5b41-giovannibrunetto84-1508.vercel.app",
+  "https://bimaris-platform-git-feat-mai-in-b55c60-giovannibrunetto84-1508.vercel.app",
 ] as const;
 const PRODUCTION_ORIGINS = ["https://www.bimarisnet.it"] as const;
 
