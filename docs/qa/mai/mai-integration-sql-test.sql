@@ -10,7 +10,7 @@ select public.mai_ingest_events('TERR-05/v5:MAI-SRC-027', null, '[{"mai_key":"aa
 select public.mai_ingest_events('TERR-05/v5:MAI-SRC-027', null, '[{"mai_key":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","facts_hash":"1111111111111111111111111111111111111111111111111111111111111111","title":"Escursione Dinnammare","starts_at":"2026-12-13T08:30:00+01:00","source_url":"https://www.associazionepfm.it/escursioni/event/x/"}]'::jsonb) as replay;
 select public.mai_ingest_events('TERR-05/v5:MAI-SRC-027', null, '[{"mai_key":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","facts_hash":"2222222222222222222222222222222222222222222222222222222222222222","title":"Escursione Dinnammare (rinviata)","starts_at":"2026-12-14T08:30:00+01:00","source_url":"https://www.associazionepfm.it/escursioni/event/x/"}]'::jsonb) as changed_pending;
 reset role;
-update public.events set verification_status='verified' where source_type='mai';
+update public.events set verification_status='rejected' where source_type='mai';
 set local role service_role;
 select public.mai_ingest_events('TERR-05/v5:MAI-SRC-027', null, '[{"mai_key":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","facts_hash":"3333333333333333333333333333333333333333333333333333333333333333","title":"Altro titolo","starts_at":"2026-12-15T08:30:00+01:00","source_url":"https://www.associazionepfm.it/escursioni/event/x/"}]'::jsonb) as after_review;
 do $$ begin

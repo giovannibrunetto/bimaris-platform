@@ -267,7 +267,7 @@ test("operator profile revision uses a legible compact header and no duplicated 
 
 test("acquired appointment detail displays structured price and one locality field", () => {
   const page = read("../app/admin/eventi/[id]/page.tsx");
-  assert.match(page, /metadata: \{ price_eur\?: unknown \} \| null/);
+  assert.match(page, /metadata: \{[^\n]*price_eur\?: unknown[^\n]*\} \| null/);  // MAI provenance fields extend the same metadata type
   assert.match(page, /metadata\?\.price_eur/);
   assert.match(page, /typeof price !== "number"/);
   assert.match(page, /Number\.isFinite\(price\)/);

@@ -25,14 +25,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!title || title.length > 300 || !starts || (endsRaw && !ends) || (ends && ends < starts) || (location && location.length > 300) || (description && description.length > 4000) || (organizer && organizer.length > 120)) return back("invalid");
   const db = createServiceClient();
   if (!db) return back("error");
-  const { data: current } = await db.from("events").select("metadata").eq("id", id).eq("verification_status", "pending").eq("published", false).maybeSingle();
-  if (!current) return back("stale");
+  const { data: current } = await db.from("events").select("metadata,published,verification_status,source_type").eq("id", id).maybeSingle();
+  // Pending events (any source) or published MAI events can be corrected; editing never changes publication state.
+  const editable = !!current && ((current.verification_status === "pending" && current.published === false) || (current.source_type === "mai" && current.published === true && current.verification_status === "verified"));
+  if (!current || !editable) return back("stale");
   const now = new Date().toISOString();
   const metadata: Record<string, unknown> = { ...(current.metadata ?? {}), admin_edited: true, admin_edited_at: now };
   // Organizer typed by the administrator is recorded as such, never as data acquired by the MAI.
+  if (current.published) metadata.admin_edit_after_publication_at = now;
   if (organizer) { metadata.admin_organizer = organizer; metadata.admin_organizer_at = now; }
   else { delete metadata.admin_organizer; delete metadata.admin_organizer_at; }
   const { data, error } = await db.from("events").update({ title, starts_at: starts, ends_at: ends, location, description, metadata })
-    .eq("id", id).eq("verification_status", "pending").eq("published", false).select("id");
+    .eq("id", id).eq("verification_status", current.verification_status).eq("published", current.published).select("id");
   return back(error ? "error" : !data?.length ? "stale" : "edited");
 }
