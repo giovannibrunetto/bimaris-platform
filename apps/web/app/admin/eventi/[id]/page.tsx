@@ -143,6 +143,10 @@ export default async function AdminEventReview({ params }: { params: Promise<{ i
             </form>
             <div className="admin-events__actions">
               <form method="post" action={`/api/admin/events/${event.id}/status`}>
+                {event.source_type === "mai" && (() => { const ref = event.ends_at ?? event.starts_at; return ref && new Date(ref).getTime() < Date.now(); })() && <div role="alert" className="admin-events__notice" style={{ border: "2px solid #b45309", background: "#fff4e0", padding: "10px 12px", margin: "0 0 10px", borderRadius: 8 }}>
+                  <strong>Attenzione: la data di questo evento è già passata.</strong> Pubblicarlo lo renderebbe visibile al pubblico come appuntamento concluso.
+                  <label style={{ display: "block", marginTop: 6 }}><input type="checkbox" name="confirm_past" value="yes" required/> Confermo di voler pubblicare comunque questo evento passato</label>
+                </div>}
                 <input type="hidden" name="action" value={event.source_type === "mai" ? "approve_publish" : "approve"}/>
                 <button className="admin-events__approve" type="submit">{event.source_type === "mai" ? "Approva e pubblica" : "Approva evento"}</button>
               </form>

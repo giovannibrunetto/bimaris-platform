@@ -32,6 +32,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const maiAction = rawAction === "approve_publish" || rawAction === "withdraw" || rawAction === "cancel";
   // The database also rejects the legacy approve-only transition for MAI events (trigger), so no code path can leave one.
   if (maiAction) {
+    if (rawAction === "approve_publish" && form.get("confirm_past") !== "yes") {
+      // Soft guard: a past event needs the administrator's explicit confirmation (not a hard block).
+      const { data: ev } = await db.from("events").select("starts_at,ends_at").eq("id", id).maybeSingle();
+      const ref = ev?.ends_at ?? ev?.starts_at;
+      if (ref && new Date(ref).getTime() < Date.now()) {
+        return NextResponse.redirect(new URL(`/admin/eventi/${id}?status=past_confirm_required`, request.url), 303);
+      }
+    }
     const { data: result, error: rpcError } = rawAction === "approve_publish"
       ? await db.rpc("mai_approve_publish_event", { p_id: id, p_actor: actor })
       : await db.rpc("mai_withdraw_event", { p_id: id, p_actor: actor, p_mode: rawAction });
