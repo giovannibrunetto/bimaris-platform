@@ -1,6 +1,6 @@
 \set ON_ERROR_STOP 1
 begin;
-insert into public.mai_sources(source_id,name,url,origin,authorization_status,enabled) values('TERR-05/v5:MAI-SRC-027','Associazione PFM','https://www.associazionepfm.it/escursioni/events/','registry_master','authorized',true);
+insert into public.mai_sources(source_id,name,url,origin,authorization_status,enabled) values('TERR-05/v5:MAI-SRC-027','Associazione PFM','https://www.associazionepfm.it/escursioni/events/','registry_master','authorized',true) on conflict (source_id) do update set authorization_status='authorized', enabled=true;
 do $$ begin
   begin insert into public.mai_sources(source_id,name,url,enabled) values('X-1','Test','https://example.org/',true); raise exception 'NO_GUARD';
   exception when check_violation then null; end;

@@ -10,7 +10,7 @@
 create table if not exists public.mai_sources (
   source_id text primary key check (source_id ~ '^[A-Za-z0-9/:._-]{3,80}$'),
   name text not null check (char_length(name) between 2 and 200),
-  url text not null check (char_length(url) <= 500 and url ~ '^https://[A-Za-z0-9.-]+(:443)?(/[^[:space:]]*)?$'),
+  url text not null check (char_length(url) <= 500 and url ~ '^https?://[A-Za-z0-9.-]+(:443)?(/[^[:space:]]*)?$'),
   host text generated always as (lower(split_part(split_part(split_part(url, '://', 2), '/', 1), ':', 1))) stored,
   category text check (category is null or char_length(category) <= 120),
   territory text check (territory is null or char_length(territory) <= 120),
@@ -32,7 +32,9 @@ create table if not exists public.mai_sources (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   -- an enabled source must be authorized; enabling never bypasses authorization
-  constraint mai_sources_enabled_requires_authorization check (not enabled or authorization_status = 'authorized')
+  constraint mai_sources_enabled_requires_authorization check (not enabled or authorization_status = 'authorized'),
+  -- plain-HTTP registry entries are kept for traceability but can never be enabled
+  constraint mai_sources_enabled_requires_https check (not enabled or url like 'https://%')
 );
 
 create table if not exists public.mai_runs (
