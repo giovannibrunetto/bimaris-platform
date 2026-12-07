@@ -14,7 +14,7 @@ type EventRow = {
   published: boolean; verification_status: string;
   source_type: string | null; source_label: string | null;
   source_url: string | null; import_batch_id: string | null;
-  metadata: { admin_organizer?: string; price_eur?: unknown; mai_source_id?: string; mai_revision?: number; mai_update_flag?: boolean; admin_edited?: boolean; mai?: { organizer?: string | null; missing_fields?: string[]; explicit_fields?: string[]; lifecycle?: string | null } } | null;
+  metadata: { admin_organizer?: string; price_eur?: unknown; mai_source_id?: string; mai_revision?: number; mai_update_flag?: boolean; mai_possible_duplicates?: { id: string; source?: string; title?: string; url?: string }[]; admin_edited?: boolean; mai?: { organizer?: string | null; missing_fields?: string[]; explicit_fields?: string[]; lifecycle?: string | null } } | null;
   operators: { name: string } | { name: string }[] | null;
   territories: { name: string } | { name: string }[] | null;
 };
@@ -120,6 +120,10 @@ export default async function AdminEventReview({ params }: { params: Promise<{ i
             <h3 id="mai-provenance">Provenienza MAI</h3>
             <p>Fonte: {event.metadata?.mai_source_id ? <Link href={`/admin/fonti-mai/${encodeURIComponent(event.metadata.mai_source_id)}`}>{event.metadata.mai_source_id}</Link> : "—"} · revisione {event.metadata?.mai_revision ?? 1}{event.metadata?.admin_edited ? " · corretto dall'amministrazione" : ""}</p>
             <p>Dati presenti nel documento originale: {(event.metadata?.mai?.explicit_fields ?? []).join(", ") || "—"}. Dati mancanti (non dedotti): {(event.metadata?.mai?.missing_fields ?? []).join(", ") || "nessuno"}.</p>
+            {(event.metadata?.mai_possible_duplicates?.length ?? 0) > 0 && <div role="status" className="admin-events__notice">
+              <p>Possibile duplicato: lo stesso appuntamento sembra presente anche in un&apos;altra fonte. Verifica prima di approvare; nessun evento viene unito o nascosto in automatico.</p>
+              <ul>{event.metadata!.mai_possible_duplicates!.map((d) => <li key={d.id}><a href={`/admin/eventi/${encodeURIComponent(d.id)}`}>{d.title ?? d.id}</a>{d.source ? ` (${d.source.split(":").pop()})` : ""}</li>)}</ul>
+            </div>}
             {event.metadata?.mai_update_flag && <p role="status" className="admin-events__notice">La fonte ha pubblicato una modifica dopo la tua revisione: confronta con la fonte originale prima di intervenire.</p>}
           </section>}
         </article>
