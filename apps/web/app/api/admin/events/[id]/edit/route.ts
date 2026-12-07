@@ -21,12 +21,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const ends = endsRaw ? romeLocalToIso(endsRaw) : null;
   const location = String(form.get("location") ?? "").trim() || null;
   const description = String(form.get("description") ?? "").trim() || null;
-  if (!title || title.length > 300 || !starts || (endsRaw && !ends) || (ends && ends < starts) || (location && location.length > 300) || (description && description.length > 4000)) return back("invalid");
+  const organizer = String(form.get("organizer") ?? "").trim().replace(/\s+/g, " ") || null;
+  if (!title || title.length > 300 || !starts || (endsRaw && !ends) || (ends && ends < starts) || (location && location.length > 300) || (description && description.length > 4000) || (organizer && organizer.length > 120)) return back("invalid");
   const db = createServiceClient();
   if (!db) return back("error");
   const { data: current } = await db.from("events").select("metadata").eq("id", id).eq("verification_status", "pending").eq("published", false).maybeSingle();
   if (!current) return back("stale");
-  const metadata = { ...(current.metadata ?? {}), admin_edited: true, admin_edited_at: new Date().toISOString() };
+  const now = new Date().toISOString();
+  const metadata: Record<string, unknown> = { ...(current.metadata ?? {}), admin_edited: true, admin_edited_at: now };
+  // Organizer typed by the administrator is recorded as such, never as data acquired by the MAI.
+  if (organizer) { metadata.admin_organizer = organizer; metadata.admin_organizer_at = now; }
+  else { delete metadata.admin_organizer; delete metadata.admin_organizer_at; }
   const { data, error } = await db.from("events").update({ title, starts_at: starts, ends_at: ends, location, description, metadata })
     .eq("id", id).eq("verification_status", "pending").eq("published", false).select("id");
   return back(error ? "error" : !data?.length ? "stale" : "edited");

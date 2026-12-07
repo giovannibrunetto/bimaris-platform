@@ -14,13 +14,21 @@ type EventRow = {
   published: boolean; verification_status: string;
   source_type: string | null; source_label: string | null;
   source_url: string | null; import_batch_id: string | null;
-  metadata: { price_eur?: unknown; mai_source_id?: string; mai_revision?: number; mai_update_flag?: boolean; admin_edited?: boolean; mai?: { missing_fields?: string[]; explicit_fields?: string[]; lifecycle?: string | null } } | null;
+  metadata: { admin_organizer?: string; price_eur?: unknown; mai_source_id?: string; mai_revision?: number; mai_update_flag?: boolean; admin_edited?: boolean; mai?: { organizer?: string | null; missing_fields?: string[]; explicit_fields?: string[]; lifecycle?: string | null } } | null;
   operators: { name: string } | { name: string }[] | null;
   territories: { name: string } | { name: string }[] | null;
 };
 function relationName(value: { name: string } | { name: string }[] | null) {
   return (Array.isArray(value) ? value[0] : value)?.name ?? "Non indicato";
 }
+function operatorLabel(event: { operators: { name: string } | { name: string }[] | null; metadata: { admin_organizer?: string; mai?: { organizer?: string | null } } | null }) {
+  const linked = relationName(event.operators);
+  if (linked !== "Non indicato") return linked;
+  if (event.metadata?.admin_organizer) return `${event.metadata.admin_organizer} (inserito dall'amministratore)`;
+  if (event.metadata?.mai?.organizer) return `${event.metadata.mai.organizer} (organizzatore dichiarato dalla fonte)`;
+  return "Non indicato";
+}
+
 function priceLabel(metadata: EventRow["metadata"]) {
   const price = metadata?.price_eur;
   if (typeof price !== "number" || !Number.isFinite(price) || price < 0) return "Non indicato";
@@ -97,7 +105,7 @@ export default async function AdminEventReview({ params }: { params: Promise<{ i
             <div><dt>Fine</dt><dd>{dateLabel(event.ends_at)}</dd></div>
             <div><dt>Località</dt><dd>{locality}</dd></div>
             <div><dt>Prezzo</dt><dd>{priceLabel(event.metadata)}</dd></div>
-            <div><dt>Operatore</dt><dd>{relationName(event.operators)}</dd></div>
+            <div><dt>Operatore</dt><dd>{operatorLabel(event)}</dd></div>
             <div><dt>Canale di acquisizione</dt><dd>{event.source_type ? sourceTypes[event.source_type.toLowerCase()] ?? event.source_type : "Non indicato"}</dd></div>
             <div><dt>Fonte dichiarata</dt><dd>{event.source_label?.trim() || "Non indicata"}</dd></div>
             <div><dt>URL fonte</dt><dd>{source ? <a href={source} target="_blank" rel="noopener noreferrer">Apri fonte esterna ↗</a> : "Non disponibile"}</dd></div>
@@ -124,6 +132,7 @@ export default async function AdminEventReview({ params }: { params: Promise<{ i
               <label>Inizio (ora di Roma)<input name="starts_at" type="datetime-local" defaultValue={localInput(event.starts_at)} required/></label>
               <label>Fine (facoltativa)<input name="ends_at" type="datetime-local" defaultValue={localInput(event.ends_at)}/></label>
               <label>Luogo<input name="location" defaultValue={event.location ?? ""} maxLength={300}/></label>
+              <label>Organizzatore / operatore (inserito da te, non dal MAI)<input name="organizer" defaultValue={event.metadata?.admin_organizer ?? ""} maxLength={120}/></label>
               <label>Descrizione redazionale BIMARIS<textarea name="description" defaultValue={event.description ?? ""} maxLength={4000}/></label>
               <button type="submit">Salva correzioni</button>
             </form>
