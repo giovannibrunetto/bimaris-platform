@@ -7,13 +7,14 @@ export type SearchItem = {
   href: string;
   kind: "Luoghi" | "Appuntamenti" | "Esperienze";
   startsAt?: string;
+  endsAt?: string | null;
   imageUrl?: string;
   imageAlt?: string;
   location?: string | null;
   interestKeys?: readonly string[];
 };
 
-const stopWords = new Set("a al alla alle ai allo all con che come cosa da dal dei del della di dov e ed gli il in la le lo mi nel nella ne per piu quale qualche qualcuno qualcosa si su sul sulla uno un una vorrei voglio fare vedere trovare posso consigliami adatto adatta".split(" "));
+const stopWords = new Set("a al alla alle ai allo all con che come cosa da dal dei del della di dov e ed gli il in la le lo mi nel nella ne per piu quale qualche qualcuno qualcosa si su sul sulla uno un una vorrei voglio fare vedere trovare posso consigliami adatto adatta cosa fare dove andare vado vai andiamo uscire usciamo esco cose facciamo nulla dal dalla dallo ma o oppure se stasera stanotte stamattina dopodomani weekend settimana prossimo prossima questo questa quest oggi domani sera mattina pomeriggio notte ci c e sono ce niente qualcosa vicino zona zone ".split(" "));
 const meanings = [
   /^(passeggiat\w*|pasggiat\w*|camminat\w*|trekking|escursion\w*|sentier\w*)$/,
   /^(mare|costa|coste|costier\w*|spiagg\w*|balnear\w*|litor\w*)$/,
@@ -74,14 +75,25 @@ function nearbyWord(first: string, second: string) {
 
 export function interpretTerritorySearch(query: string, now = new Date()) {
   const tokens = words(query);
+  const phrase = ` ${tokens.join(" ")} `;
   const requestedWeekday = weekdays.findIndex(day => tokens.includes(day));
-  const today = new Date(`${romeDate.format(now)}T00:00:00Z`);
-  const offset = tokens.includes("oggi") ? 0 : tokens.includes("domani") ? 1
-    : requestedWeekday >= 0 ? (requestedWeekday - today.getUTCDay() + 7) % 7 : null;
-  if (offset !== null) today.setUTCDate(today.getUTCDate() + offset);
+  const base = new Date(`${romeDate.format(now)}T00:00:00Z`);
+  const day = (offset: number) => { const d = new Date(base); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().slice(0, 10); };
+  const untilSunday = (7 - base.getUTCDay()) % 7;
+  let dates: string[] = [];
+  if (/ (oggi|stasera|stanotte|stamattina|stamani|questa sera|questa notte|questo pomeriggio) /.test(phrase)) dates = [day(0)];
+  else if (/ dopodomani /.test(phrase)) dates = [day(2)];
+  else if (/ domani /.test(phrase)) dates = [day(1)];
+  else if (/ (weekend|fine settimana|fine settimana|week end) /.test(phrase)) {
+    const saturday = base.getUTCDay() === 0 ? -1 : (6 - base.getUTCDay());
+    dates = base.getUTCDay() === 0 ? [day(0)] : [day(saturday), day(saturday + 1)];
+  } else if (/ (questa settimana|settimana) /.test(phrase) && !/ prossima /.test(phrase)) dates = Array.from({ length: untilSunday + 1 }, (_, index) => day(index));
+  else if (requestedWeekday >= 0) dates = [day((requestedWeekday - base.getUTCDay() + 7) % 7)];
+  const dateWords = new Set(["oggi", "domani", "dopodomani", "stasera", "stanotte", "stamattina", "stamani", "weekend", "week", "end", "fine", "settimana", ...weekdays]);
   return {
-    terms: [...new Set(tokens.filter(word => !stopWords.has(word) && !weekdays.includes(word) && word !== "oggi" && word !== "domani"))].slice(0, 14),
-    date: offset === null ? null : today.toISOString().slice(0, 10),
+    terms: [...new Set(tokens.filter(word => !stopWords.has(word) && !dateWords.has(word)))].slice(0, 14),
+    date: dates[0] ?? null,
+    dates,
   };
 }
 
@@ -118,13 +130,15 @@ export function searchInterestKeys(interests: readonly SearchInterest[]): Readon
 }
 
 export function rankTerritorySearch(query: string, items: SearchItem[], now = new Date(), interests: ReadonlySet<string> = new Set()) {
-  const { terms, date } = interpretTerritorySearch(query, now);
+  const { terms, date, dates } = interpretTerritorySearch(query, now);
   const meaningfulTerms = terms.filter(term => !meanings[2].test(term));
   return items.flatMap(item => {
     const title = words(item.title);
     const body = words(`${item.description ?? ""} ${item.keywords ?? ""}`);
     const knownDay = item.startsAt ? romeDate.format(new Date(item.startsAt)) : null;
-    if (date && knownDay && date !== knownDay) return [];
+    const lastDay = item.endsAt ? romeDate.format(new Date(item.endsAt)) : knownDay;
+    // an appointment is relevant on any requested day inside its own span (multi-day events stay findable)
+    if (date && knownDay && !dates.some(wanted => wanted >= knownDay && wanted <= (lastDay ?? knownDay))) return [];
     const scores = meaningfulTerms.map(term => termScore(term, title, body));
     const matches = scores.filter(Boolean).length;
     if ((meaningfulTerms.length && !matches) || (!meaningfulTerms.length && !date)) return [];
