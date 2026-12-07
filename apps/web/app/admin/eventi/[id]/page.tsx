@@ -97,6 +97,7 @@ export default async function AdminEventReview({ params }: { params: Promise<{ i
     <section className="admin-events__body">
       <div className="admin-events__container admin-events__container--detail">
         <article className="admin-events__card admin-events__detail">
+          <p data-testid="mai-build" style={{margin:"0 0 8px",fontSize:12,color:"#7a6a4f"}}>Versione MAI · commit {(process.env.VERCEL_GIT_COMMIT_SHA ?? "locale").slice(0,7)} · {event.source_type === "mai" ? "evento MAI: pulsante «Approva e pubblica»" : "evento non MAI: pulsante «Approva evento»"}</p>
           <span className="admin-events__eyebrow">{pending ? "In attesa di verifica" : approved ? "Approvato · da pubblicare" : event.published ? "Pubblicato" : "Stato: " + event.verification_status}</span>
           <h2>{event.title}</h2>
           <p className="admin-events__detail-hint">La data e l'identificativo distinguono questa occorrenza da altri eventi con lo stesso titolo.</p>
