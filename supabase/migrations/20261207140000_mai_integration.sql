@@ -81,8 +81,7 @@ revoke all on public.mai_sources, public.mai_runs, public.mai_manual_requests fr
 create or replace function public.mai_touch_updated_at() returns trigger
 language plpgsql set search_path = '' as $$
 begin new.updated_at := now(); return new; end $$;
-drop trigger if exists mai_sources_touch on public.mai_sources;
-create trigger mai_sources_touch before update on public.mai_sources
+create or replace trigger mai_sources_touch before update on public.mai_sources
   for each row execute function public.mai_touch_updated_at();
 
 -- Idempotent ingestion. p_rows: array of objects produced by the MAI review queue
