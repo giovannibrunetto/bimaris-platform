@@ -21,7 +21,7 @@ function operatorName(v: Row["operators"]) {
   return Array.isArray(v) ? v[0]?.name ?? "Operatore non indicato" : v?.name ?? "Operatore non indicato";
 }
 function sourceTypeLabel(v: string | null) {
-  const labels: Record<string, string> = { whatsapp: "WhatsApp", website: "Sito web", web: "Sito web", manual: "Manuale", api: "API", instagram: "Instagram" };
+  const labels: Record<string, string> = { whatsapp: "WhatsApp", website: "Sito web", web: "Sito web", manual: "Manuale", api: "API", instagram: "Instagram", mai: "MAI · acquisizione automatica" };
   if (!v?.trim()) return "Origine non indicata";
   return labels[v.toLowerCase()] ?? v;
 }

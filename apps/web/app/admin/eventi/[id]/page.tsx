@@ -14,7 +14,7 @@ type EventRow = {
   published: boolean; verification_status: string;
   source_type: string | null; source_label: string | null;
   source_url: string | null; import_batch_id: string | null;
-  metadata: { price_eur?: unknown } | null;
+  metadata: { price_eur?: unknown; mai_source_id?: string; mai_revision?: number; mai_update_flag?: boolean; admin_edited?: boolean; mai?: { missing_fields?: string[]; explicit_fields?: string[]; lifecycle?: string | null } } | null;
   operators: { name: string } | { name: string }[] | null;
   territories: { name: string } | { name: string }[] | null;
 };
@@ -33,6 +33,14 @@ function dateLabel(value: string | null) {
     dateStyle: "full", timeStyle: "short", timeZone: "Europe/Rome",
   }).format(date);
 }
+function localInput(value: string | null) {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(d);
+  const g = (t: string) => p.find(x => x.type === t)?.value ?? "";
+  return `${g("year")}-${g("month")}-${g("day")}T${g("hour")}:${g("minute")}`;
+}
 function sourceLink(value: string | null) {
   if (!value) return null;
   try {
@@ -42,7 +50,7 @@ function sourceLink(value: string | null) {
 }
 const sourceTypes: Record<string, string> = {
   whatsapp: "WhatsApp", website: "Sito web", web: "Sito web",
-  manual: "Manuale", api: "API", instagram: "Instagram",
+  manual: "Manuale", api: "API", instagram: "Instagram", mai: "MAI · acquisizione automatica",
 };
 
 export default async function AdminEventReview({ params }: { params: Promise<{ id: string }> }) {
@@ -100,11 +108,25 @@ export default async function AdminEventReview({ params }: { params: Promise<{ i
             <p>{event.description?.trim() || "Nessuna descrizione disponibile: controlla gli altri dati e la fonte prima di decidere."}</p>
           </section>
           {event.import_batch_id && <p className="admin-events__audit">Lotto di acquisizione: <code>{event.import_batch_id}</code></p>}
+          {event.source_type === "mai" && <section className="admin-events__detail-description" aria-labelledby="mai-provenance">
+            <h3 id="mai-provenance">Provenienza MAI</h3>
+            <p>Fonte: {event.metadata?.mai_source_id ? <Link href={`/admin/fonti-mai/${encodeURIComponent(event.metadata.mai_source_id)}`}>{event.metadata.mai_source_id}</Link> : "—"} · revisione {event.metadata?.mai_revision ?? 1}{event.metadata?.admin_edited ? " · corretto dall'amministrazione" : ""}</p>
+            <p>Dati presenti nel documento originale: {(event.metadata?.mai?.explicit_fields ?? []).join(", ") || "—"}. Dati mancanti (non dedotti): {(event.metadata?.mai?.missing_fields ?? []).join(", ") || "nessuno"}.</p>
+            {event.metadata?.mai_update_flag && <p role="status" className="admin-events__notice">La fonte ha pubblicato una modifica dopo la tua revisione: confronta con la fonte originale prima di intervenire.</p>}
+          </section>}
         </article>
         <section id="admin-event-decision" className="admin-events__decision" style={{ scrollMarginTop: 190 }} aria-label="Decisione amministratore">
           <h2>{pending ? "Decisione sulla verifica" : approved ? "Pubblicazione" : "Nessuna azione disponibile"}</h2>
           {pending ? <>
             <p>L'approvazione valida questo evento, ma <strong>non lo pubblica</strong>. Lo scarto esclude questa occorrenza dalla coda; nessuna delle due azioni modifica le esperienze dell'operatore.</p>
+            <form method="post" action={`/api/admin/events/${event.id}/edit`} className="admin-events__facts" aria-label="Correggi i dati prima della decisione">
+              <label>Titolo<input name="title" defaultValue={event.title} required maxLength={300}/></label>
+              <label>Inizio (ora di Roma)<input name="starts_at" type="datetime-local" defaultValue={localInput(event.starts_at)} required/></label>
+              <label>Fine (facoltativa)<input name="ends_at" type="datetime-local" defaultValue={localInput(event.ends_at)}/></label>
+              <label>Luogo<input name="location" defaultValue={event.location ?? ""} maxLength={300}/></label>
+              <label>Descrizione redazionale BIMARIS<textarea name="description" defaultValue={event.description ?? ""} maxLength={4000}/></label>
+              <button type="submit">Salva correzioni</button>
+            </form>
             <div className="admin-events__actions">
               <form method="post" action={`/api/admin/events/${event.id}/status`}>
                 <input type="hidden" name="action" value="approve"/>

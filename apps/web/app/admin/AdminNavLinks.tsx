@@ -15,6 +15,7 @@ export default function AdminNavLinks({ applicationsPending, operatorExperienceP
     { href: "/admin/contenuti", label: "Da esaminare", count: applicationsPending + operatorExperiencePending },
     { href: "/admin/attivita?view=ready", label: "Da pubblicare", count: readyToPublish },
     { href: "/admin/operatori", label: "Operatori", count: 0 },
+    { href: "/admin/fonti-mai", label: "Fonti MAI", count: 0 },
     { href: "/admin/questionari", label: "Questionari e sondaggi", count: 0 },
   ];
   if (hiddenOnAuthRoute) return null;
