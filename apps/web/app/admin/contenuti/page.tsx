@@ -6,6 +6,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import "../eventi/admin-events.css";
 import "./review-queue.css";
 import { experienceFieldChanges } from "@/lib/experience-review-fields";
+import { formatRomeWhen } from "@/lib/rome-time";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -27,7 +28,7 @@ function relatedName(v: { name: string } | { name: string }[] | null) {
 function dated(v: string) {
   const date = new Date(v);
   return Number.isNaN(date.getTime()) ? "Data da verificare" :
-    new Intl.DateTimeFormat("it-IT",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Rome"}).format(date);
+    formatRomeWhen(date,{dateStyle:"medium",timeStyle:"short"});
 }
 export default async function ContentReview({ searchParams }: { searchParams: Promise<{ categoria?: string; state?: string }> }) {
   if (!(await isAuthorizedAdmin())) redirect("/admin/login");

@@ -4,6 +4,7 @@ import { isAuthorizedAdmin } from "@/lib/admin-access";
 import { createServiceClient } from "@/lib/supabase/server";
 import { MAI_FAMILIES, MAI_AUTHORIZATION, maiFamilyLabel, maiAuthorizationLabel, type MaiFamily, type MaiAuthorization } from "@/lib/mai-sources";
 import "../../eventi/admin-events.css";
+import { formatRomeWhen } from "@/lib/rome-time";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -13,7 +14,7 @@ const notices: Record<string, string> = {
   already_queued: "C'è già un'acquisizione manuale in attesa.", run_refused: "Acquisizione manuale possibile solo per fonti attive e autorizzate.",
   invalid: "Dati non validi.", error: "Operazione non riuscita.",
 };
-const when = (v: string | null) => v ? new Intl.DateTimeFormat("it-IT", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Rome" }).format(new Date(v)) : "—";
+const when = (v: string | null) => v ? formatRomeWhen(v, { dateStyle: "short", timeStyle: "short" }) : "—";
 
 export default async function MaiSourceDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ status?: string }> }) {
   if (!(await isAuthorizedAdmin())) redirect("/admin/login");

@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { isAuthorizedAdmin } from "@/lib/admin-access";
 import { createServiceClient } from "@/lib/supabase/server";
 import "../admin-events.css";
+import { formatRomeWhen } from "@/lib/rome-time";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -37,9 +38,7 @@ function priceLabel(metadata: EventRow["metadata"]) {
 function dateLabel(value: string | null) {
   if (!value) return "Non indicata";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Da verificare" : new Intl.DateTimeFormat("it-IT", {
-    dateStyle: "full", timeStyle: "short", timeZone: "Europe/Rome",
-  }).format(date);
+  return Number.isNaN(date.getTime()) ? "Da verificare" : formatRomeWhen(date, { dateStyle: "full", timeStyle: "short" });
 }
 function localInput(value: string | null) {
   if (!value) return "";
