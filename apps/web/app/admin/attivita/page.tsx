@@ -7,6 +7,7 @@ import "../eventi/admin-events.css";
 import {isReadyExperience,isReadyAppointment} from "../ready-to-publish";
 import {loadReadyEditorial} from "../ready-editorial";
 import BulkPublishButton from "./BulkPublishButton";
+import { formatRomeWhen } from "@/lib/rome-time";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -16,7 +17,7 @@ type Experience = { operator: OperatorState | OperatorState[] | null; id:string;
 type Appointment = { id:string; title:string; starts_at:string; published:boolean; verification_status:string; source_type:string|null };
 function dateLabel(value: string) {
   const d=new Date(value);
-  return Number.isNaN(d.getTime())?"Data da verificare":new Intl.DateTimeFormat("it-IT",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Rome"}).format(d);
+  return Number.isNaN(d.getTime())?"Data da verificare":formatRomeWhen(d,{dateStyle:"medium",timeStyle:"short"});
 }
 export default async function ActivitiesRegister({searchParams}:{searchParams:Promise<{tipo?:string;view?:string}>}) {
   if(!(await isAuthorizedAdmin())) redirect("/admin/login");

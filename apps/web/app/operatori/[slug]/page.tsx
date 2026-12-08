@@ -6,13 +6,14 @@ import { ExperienceCard } from "@/components/ExperienceCard";
 import { getPublishedExperiencesByOperatorSlug, getPublishedOperatorBySlug } from "@/data/operators";
 import { createUserServerClient } from "@/lib/supabase/user-server";
 import { createServiceClient } from "@/lib/supabase/server";
+import { formatRomeWhen } from "@/lib/rome-time";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 function externalUrl(value?: string) { if (!value) return undefined; return /^https?:\/\//i.test(value) ? value : `https://${value}`; }
 function whatsappUrl(value?: string, message?: string) { if (!value) return undefined; const digits=value.replace(/\D/g,""); if(!digits)return undefined; return `https://wa.me/${digits}${message?`?text=${encodeURIComponent(message)}`:""}`; }
-function formatEventDate(value:string){return new Intl.DateTimeFormat("it-IT",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Rome"}).format(new Date(value));}
+function formatEventDate(value:string){return formatRomeWhen(value,{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});}
 
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{const {slug}=await params;const [operator,experiences]=await Promise.all([getPublishedOperatorBySlug(slug),getPublishedExperiencesByOperatorSlug(slug)]);if(!operator)return{};const imageUrl=operator.imageUrl??experiences.find(e=>e.imageUrl)?.imageUrl;return{title:`${operator.name} | Operatori BIMARIS`,description:operator.description,openGraph:imageUrl?{images:[imageUrl]}:undefined};}
 
