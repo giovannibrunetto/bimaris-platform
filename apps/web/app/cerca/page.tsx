@@ -18,7 +18,7 @@ function appointmentWhen(startsAt: string, endsAt?: string | null) {
   const start = new Date(startsAt);
   const end = endsAt ? new Date(endsAt) : null;
   const startDay = dayFormat.format(start);
-  if (end && dayFormat.format(end) !== startDay) return `dal ${startDay} al ${dayFormat.format(end)}`;
+  if (end && dayFormat.format(end) !== startDay) return `da ${startDay} a ${dayFormat.format(end)}`;
   const time = timeFormat.format(start);
   return time === "00:00" ? startDay : `${startDay} alle ${time}`;
 }
