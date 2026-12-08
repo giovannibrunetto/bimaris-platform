@@ -13,6 +13,7 @@ type Row = {
   title: string;
   description: string | null;
   starts_at: string;
+  ends_at?: string | null;
   source_label: string | null;
   source_type: string | null;
   operators: { name: string } | { name: string }[] | null;
@@ -25,11 +26,15 @@ function sourceTypeLabel(v: string | null) {
   if (!v?.trim()) return "Origine non indicata";
   return labels[v.toLowerCase()] ?? v;
 }
-function eventDate(value: string) {
+const romeParts = (d: Date) => new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
+function eventDate(value: string, endsAt?: string | null) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "Data da verificare"
-    : new Intl.DateTimeFormat("it-IT", { dateStyle: "full", timeStyle: "short", timeZone: "Europe/Rome" }).format(date);
+  if (Number.isNaN(date.getTime())) return "Data da verificare";
+  const dayOnly = romeParts(date) === "00:00";
+  const fmt = (d: Date) => new Intl.DateTimeFormat("it-IT", dayOnly ? { dateStyle: "full", timeZone: "Europe/Rome" } : { dateStyle: "full", timeStyle: "short", timeZone: "Europe/Rome" }).format(d);
+  const end = endsAt ? new Date(endsAt) : null;
+  if (end && !Number.isNaN(end.getTime()) && fmt(end) !== fmt(date)) return `dal ${fmt(date)} al ${fmt(end)}`;
+  return fmt(date);
 }
 
 export default async function AdminEventsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
@@ -49,9 +54,9 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
   const db = createServiceClient();
   if (!db) throw new Error("Supabase non configurato");
   const [{ data, error }, { data: approvedData, error: approvedError }] = await Promise.all([
-    db.from("events").select("id,title,description,starts_at,source_label,source_type,operators(name)")
+    db.from("events").select("id,title,description,starts_at,ends_at,source_label,source_type,operators(name)")
       .eq("verification_status", "pending").eq("published", false).order("starts_at", { ascending: true }),
-    db.from("events").select("id,title,description,starts_at,source_label,source_type,operators(name)")
+    db.from("events").select("id,title,description,starts_at,ends_at,source_label,source_type,operators(name)")
       .eq("verification_status", "verified").eq("published", false).order("starts_at", { ascending: true }),
   ]);
   if (error || approvedError) throw new Error("Impossibile caricare le code degli eventi");
@@ -78,7 +83,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
               <div className="admin-events__card-main">
                 <span className="admin-events__eyebrow">Da esaminare · {operatorName(row.operators)}</span>
                 <h3>{row.title}</h3>
-                <p className="admin-events__date">{eventDate(row.starts_at)}</p>
+                <p className="admin-events__date">{eventDate(row.starts_at, row.ends_at)}</p>
                 <p className="admin-events__card-origin">Origine: {sourceTypeLabel(row.source_type)}{row.source_label?.trim() ? ` · ${row.source_label.trim()}` : ""}</p>
               </div>
               <Link className="admin-events__examine" href={`/admin/eventi/${row.id}`}>Esamina →</Link>
@@ -94,7 +99,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
                 <div className="admin-events__card-main">
                   <span className="admin-events__eyebrow">Approvato · non pubblicato · {operatorName(row.operators)}</span>
                   <h3>{row.title}</h3>
-                  <p className="admin-events__date">{eventDate(row.starts_at)}</p>
+                  <p className="admin-events__date">{eventDate(row.starts_at, row.ends_at)}</p>
                 </div>
                 <Link className="admin-events__examine" href={`/admin/eventi/${row.id}`}>Verifica e pubblica →</Link>
               </article>)}</div>}
