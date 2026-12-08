@@ -5,7 +5,7 @@ export type SearchItem = {
   description?: string | null;
   keywords?: string | null;
   href: string;
-  kind: "Luoghi" | "Appuntamenti" | "Esperienze";
+  kind: "Luoghi" | "Storie" | "Appuntamenti" | "Esperienze";
   startsAt?: string;
   endsAt?: string | null;
   imageUrl?: string;
@@ -49,6 +49,12 @@ export function appointmentSearchKeywords(title: string, location?: string | nul
   const text = `${title} ${location ?? ""}`;
   return ["evento appuntamento", ...appointmentGenres.filter(([pattern]) => pattern.test(text)).map(([, words]) => words)].join(" ");
 }
+
+// The whole catalogue is about the Messina area: the city name tells us where, not what.
+const placeWords = new Set(["messina", "messinese", "messinesi"]);
+// Beyond this span an "appointment" is a season or a recurring series (championships, weekly markets):
+// being inside its span does not mean something happens on the requested day.
+const continuousEventMaxDays = 45;
 
 const romeDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" });
 const weekdays = ["domenica", "lunedi", "martedi", "mercoledi", "giovedi", "venerdi", "sabato"];
@@ -131,21 +137,36 @@ export function searchInterestKeys(interests: readonly SearchInterest[]): Readon
 
 export function rankTerritorySearch(query: string, items: SearchItem[], now = new Date(), interests: ReadonlySet<string> = new Set()) {
   const { terms, date, dates } = interpretTerritorySearch(query, now);
-  const meaningfulTerms = terms.filter(term => !meanings[2].test(term));
+  const placeTerms = terms.filter(term => placeWords.has(term));
+  const meaningfulTerms = terms.filter(term => !meanings[2].test(term) && !placeWords.has(term));
   return items.flatMap(item => {
     const title = words(item.title);
-    const body = words(`${item.description ?? ""} ${item.keywords ?? ""}`);
+    const body = words(`${item.description ?? ""} ${item.keywords ?? ""} ${item.location ?? ""}`);
     const knownDay = item.startsAt ? romeDate.format(new Date(item.startsAt)) : null;
     const lastDay = item.endsAt ? romeDate.format(new Date(item.endsAt)) : knownDay;
     // an appointment is relevant on any requested day inside its own span (multi-day events stay findable)
     if (date && knownDay && !dates.some(wanted => wanted >= knownDay && wanted <= (lastDay ?? knownDay))) return [];
+    // "a Messina" narrows the place; items that don't say Messina (e.g. "Taormina (ME)") stay only as suggestions
+    const elsewhere = placeTerms.length > 0 && !placeTerms.some(term => title.includes(term) || body.includes(term));
+    const spanDays = knownDay && lastDay ? (Date.parse(lastDay) - Date.parse(knownDay)) / 86_400_000 : 0;
+    const seasonal = Boolean(date && knownDay && spanDays > continuousEventMaxDays);
     const scores = meaningfulTerms.map(term => termScore(term, title, body));
     const matches = scores.filter(Boolean).length;
-    if ((meaningfulTerms.length && !matches) || (!meaningfulTerms.length && !date)) return [];
+    if (meaningfulTerms.length && !matches) return [];
+    // with no topic words, only a time ("cosa fare oggi") or only the city can drive the search
+    if (!meaningfulTerms.length && !date && !placeTerms.length) return [];
+    // a time-only query asks what happens then: dated appointments and bookable experiences, not every place or story
+    if (!meaningfulTerms.length && date && !knownDay && item.kind !== "Esperienze") return [];
     const score = scores.reduce((sum, value) => sum + value, 0)
+      + (placeTerms.length && !elsewhere ? 1 : 0)
       + (date && knownDay ? 10 : 0)
+      + (date && knownDay && dates.includes(knownDay) ? 3 : 0)
+      + (date && knownDay && !seasonal && spanDays <= 7 ? 2 : 0)
       + (terms.some(term => meanings[2].test(term)) && body.some(word => meanings[2].test(word)) ? 3 : 0);
     if (!score) return [];
-    return [{ item, score, partial: matches < meaningfulTerms.length, dateUnconfirmed: Boolean(date && !knownDay) }];
+    const dateUnconfirmed = Boolean(date && (!knownDay || seasonal));
+    // season-long series, and undated items on a time-only query, can't promise anything for that day: suggest them, don't list them as hits
+    const partial = matches < meaningfulTerms.length || elsewhere || seasonal || (dateUnconfirmed && !meaningfulTerms.length);
+    return [{ item, score, partial, dateUnconfirmed }];
   }).sort((first, second) => Number(first.partial) - Number(second.partial) || second.score - first.score || Number(Boolean(second.item.interestKeys?.some(key => interests.has(key)))) - Number(Boolean(first.item.interestKeys?.some(key => interests.has(key))))).slice(0, 24);
 }

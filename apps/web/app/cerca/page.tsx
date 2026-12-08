@@ -9,7 +9,19 @@ import { appointmentSearchKeywords, rankTerritorySearch, searchInterestKeys, sug
 import SearchForm from "./SearchForm";
 import "./territory-search.css";
 
-const dateFormat = new Intl.DateTimeFormat("it-IT", { dateStyle: "full", timeStyle: "short", timeZone: "Europe/Rome" });
+const dayFormat = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" });
+const timeFormat = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" });
+
+// Imported events often carry only a day (stored as local midnight): show the time only when there is one,
+// and show the whole span for multi-day events instead of a start date that may be long past.
+function appointmentWhen(startsAt: string, endsAt?: string | null) {
+  const start = new Date(startsAt);
+  const end = endsAt ? new Date(endsAt) : null;
+  const startDay = dayFormat.format(start);
+  if (end && dayFormat.format(end) !== startDay) return `dal ${startDay} al ${dayFormat.format(end)}`;
+  const time = timeFormat.format(start);
+  return time === "00:00" ? startDay : `${startDay} alle ${time}`;
+}
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
   const raw = (await searchParams).q;
@@ -20,7 +32,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const catalog: SearchItem[] = [
     ...culture.map((item): SearchItem => ({ title: item.title, description: item.excerpt, imageUrl: item.imageUrl, imageAlt: item.imageAlt, keywords: `cultura ${item.category ?? ""} ${item.address ?? ""}`, href: `/cultura/${item.slug}`, kind: "Luoghi", interestKeys: ["cultura"] })),
     ...villages.map((item): SearchItem => ({ title: item.name, description: item.excerpt, imageUrl: item.imageUrl, imageAlt: item.imageAlt, keywords: `borgo ${item.territory?.name ?? ""} ${item.address ?? ""}`, href: `/borghi/${item.slug}`, kind: "Luoghi", interestKeys: ["borghi"] })),
-    ...stories.map((item): SearchItem => ({ title: item.title, description: item.excerpt, imageUrl: item.imageUrl, imageAlt: item.imageAlt, keywords: item.places.map(place => place.name).join(" "), href: `/storie-miti-leggende/${item.slug}`, kind: "Luoghi", interestKeys: ["miti-leggende"] })),
+    ...stories.map((item): SearchItem => ({ title: item.title, description: item.excerpt, imageUrl: item.imageUrl, imageAlt: item.imageAlt, keywords: item.places.map(place => place.name).join(" "), href: `/storie-miti-leggende/${item.slug}`, kind: "Storie", interestKeys: ["miti-leggende"] })),
     ...experiences.map((item): SearchItem => ({ title: item.name, description: item.excerpt, keywords: `${item.categoryName} ${item.meetingPoint ?? ""}`, href: `/esperienze/${item.slug}`, kind: "Esperienze", interestKeys: ["esperienze", ({ degustazioni: "sapori", mare: "mare", avventura: "avventura", "trekking-natura": "natura-trekking" } as Record<string, string>)[item.category] ?? "esperienze"] })),
     ...appointments.map((item): SearchItem => ({ title: item.title, location: item.location, keywords: appointmentSearchKeywords(item.title, item.location), href: item.sourceUrl ?? "/esperienze?tipo=appuntamenti", startsAt: item.startsAt, endsAt: item.endsAt, kind: "Appuntamenti" })),
   ];
@@ -55,7 +67,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             <h2>{group.title}</h2>
             <ul>{group.entries.map(({ item, dateUnconfirmed }) => {
               const experience = experienceByHref.get(item.href);
-              const availabilityNote = dateUnconfirmed ? "Disponibilità per il giorno richiesto da verificare." : undefined;
+              const availabilityNote = !dateUnconfirmed || item.kind === "Storie" ? undefined
+                : item.kind === "Appuntamenti" ? "Si svolge in più date: verifica il calendario." : "Disponibilità per il giorno richiesto da verificare.";
               return <li key={`${item.href}:${item.title}:${item.startsAt ?? ""}`}>
                 {experience ? <ExperienceCard experience={experience} availabilityNote={availabilityNote} /> : (
                   <article className="card culture-card card-hit-area">
@@ -67,7 +80,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                       {item.location && <div className="eyebrow">{item.location}</div>}
                       <h3>{item.title}</h3>
                       {item.description && <p>{item.description}</p>}
-                      {item.startsAt && <div className="meta-row"><time dateTime={item.startsAt}>{dateFormat.format(new Date(item.startsAt))}</time></div>}
+                      {item.startsAt && <div className="meta-row"><time dateTime={item.startsAt}>{appointmentWhen(item.startsAt, item.endsAt)}</time></div>}
                       {availabilityNote && <p>{availabilityNote}</p>}
                       <Link className="text-link card-primary-link" aria-label={`Scopri ${item.title}`} href={item.href}>Scopri di più →</Link>
                     </div>
