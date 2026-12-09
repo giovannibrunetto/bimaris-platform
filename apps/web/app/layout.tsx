@@ -66,14 +66,20 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {prelaunch ? (
           <main><Suspense fallback={null}>{children}</Suspense></main>
         ) : (
-          <Suspense fallback={null}>
+          <>
+            {/* Only components that read search params sit inside a Suspense boundary:
+                a single root boundary made every page bail out to client rendering
+                (empty server HTML: no content for crawlers, slower first paint). */}
             <SiteHeader />
-            <AnalyticsTracker />
-            <AnalyticsClickTracker />
-            <main>{children}<ContextualReturnLink /></main>
+            <Suspense fallback={null}><AnalyticsTracker /></Suspense>
+            <Suspense fallback={null}><AnalyticsClickTracker /></Suspense>
+            <main>
+              <Suspense fallback={null}>{children}</Suspense>
+              <Suspense fallback={null}><ContextualReturnLink /></Suspense>
+            </main>
             <SiteFooter />
             <ConsentBanner />
-          </Suspense>
+          </>
         )}
       </body>
     </html>
