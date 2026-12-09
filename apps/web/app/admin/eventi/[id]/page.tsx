@@ -5,6 +5,11 @@ import { createServiceClient } from "@/lib/supabase/server";
 import "../admin-events.css";
 import { formatRomeWhen } from "@/lib/rome-time";
 
+// Server component: "now" is read once per request, outside render-time expressions.
+function isPastEvent(ref: string | null | undefined) {
+  return Boolean(ref) && new Date(ref as string).getTime() < Date.now();
+}
+
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -142,7 +147,7 @@ export default async function AdminEventReview({ params }: { params: Promise<{ i
             </form>
             <div className="admin-events__actions">
               <form method="post" action={`/api/admin/events/${event.id}/status`}>
-                {event.source_type === "mai" && (() => { const ref = event.ends_at ?? event.starts_at; return ref && new Date(ref).getTime() < Date.now(); })() && <div role="alert" className="admin-events__notice" style={{ border: "2px solid #b45309", background: "#fff4e0", padding: "10px 12px", margin: "0 0 10px", borderRadius: 8 }}>
+                {event.source_type === "mai" && isPastEvent(event.ends_at ?? event.starts_at) && <div role="alert" className="admin-events__notice" style={{ border: "2px solid #b45309", background: "#fff4e0", padding: "10px 12px", margin: "0 0 10px", borderRadius: 8 }}>
                   <strong>Attenzione: la data di questo evento è già passata.</strong> Pubblicarlo lo renderebbe visibile al pubblico come appuntamento concluso.
                   <label style={{ display: "block", marginTop: 6 }}><input type="checkbox" name="confirm_past" value="yes" required/> Confermo di voler pubblicare comunque questo evento passato</label>
                 </div>}
