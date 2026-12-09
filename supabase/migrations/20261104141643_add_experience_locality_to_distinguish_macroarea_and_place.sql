@@ -1,0 +1,1 @@
+alter table public.experiences add column if not exists locality text; comment on column public.experiences.locality is 'Localita specifica di svolgimento, distinta dalla macroarea territory_id; testo dichiarato dall operatore, non geocodificato.';

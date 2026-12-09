@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { idOrSlug } from "@/lib/id-or-slug";
 import { notFound, redirect } from "next/navigation";
 import { isAuthorizedAdmin } from "@/lib/admin-access";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -17,7 +18,7 @@ export default async function Page({params,searchParams}:{params:Promise<{id:str
   const q=await searchParams;
   const db=createServiceClient();
   if(!db)throw new Error("Supabase non configurato");
-  const {data:o}=await db.from("operators").select("*").or(`id.eq.${id},slug.eq.${id}`).maybeSingle();
+  const {data:o}=await db.from("operators").select("*").eq(idOrSlug(id)?.column ?? "id", idOrSlug(id)?.value ?? "00000000-0000-0000-0000-000000000000").maybeSingle();
   if(!o)notFound();
   const [{data:apps},{data:members}]=await Promise.all([
     db.from("operator_applications").select("*").eq("operator_id",o.id).order("created_at",{ascending:false}),

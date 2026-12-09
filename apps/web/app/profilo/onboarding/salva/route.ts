@@ -1,3 +1,4 @@
+import { rejectCrossSiteOperatorMutation } from "@/lib/operator-request-origin";
 import { NextResponse } from "next/server";
 import { createUserServerClient } from "@/lib/supabase/user-server";
 
@@ -7,6 +8,7 @@ const allowedTimes = new Set(["2-3-ore","mezza-giornata","giornata","piu-giorni"
 const allowedPaces = new Set(["rilassato","equilibrato","intenso"]);
 
 export async function POST(request: Request) {
+  const crossSite=rejectCrossSiteOperatorMutation(request);if(crossSite)return crossSite;
   const url = new URL(request.url);
   const supabase = await createUserServerClient();
   if (!supabase) return NextResponse.redirect(new URL("/accedi", url.origin), 303);

@@ -1,0 +1,1 @@
+create policy "staging operator storage upload" on storage.objects for insert to authenticated with check (bucket_id='experience-media' and exists (select 1 from public.operator_memberships m where m.user_id=(select auth.uid()) and m.role in ('owner','manager') and (storage.foldername(name))[1]=m.operator_id::text));

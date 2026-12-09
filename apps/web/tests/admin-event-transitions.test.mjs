@@ -30,7 +30,8 @@ test("unknown actions cannot mutate data", () => {
 test("event status mutation retains individual MFA and same-origin guards", () => {
   const api = readFileSync(new URL("../app/api/admin/events/[id]/status/route.ts", import.meta.url), "utf8");
   assert.match(api, /rejectCrossSiteAdminMutation\(request\)/);
-  assert.match(api, /await isAuthorizedAdmin\(\)/);
+  // getVerifiedSuperAdmin is the individual-MFA check behind isAuthorizedAdmin; it also returns the actor id.
+  assert.match(api, /await (isAuthorizedAdmin|getVerifiedSuperAdmin)\(\)/);
   assert.match(api, /eventTransition\(rawAction\)/);
   assert.match(api, /\.eq\("verification_status", transition\.expectedStatus\)/);
   assert.match(api, /\.eq\("published", transition\.expectedPublished\)/);

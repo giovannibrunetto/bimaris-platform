@@ -47,8 +47,8 @@ async function invoke({ action = "approve", authorized = true, headers = { origi
   const mocks = (name) => {
     if (name === "next/server") return { NextResponse: response };
     if (name === "@/lib/admin-request-origin") return originModule.exports;
-    if (name === "@/lib/admin-access") return {
-      isAuthorizedAdmin: async () => { authCalls++; return authorized; },
+    if (name === "@/lib/admin-mfa-guard") return {
+      getVerifiedSuperAdmin: async () => { authCalls++; return authorized ? { userId: "admin-user-1" } : null; },
     };
     if (name === "@/lib/supabase/server") return {
       createServiceClient: () => { serviceCalls++; return dbAvailable ? fakeService() : null; },

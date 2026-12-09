@@ -82,7 +82,7 @@ test('welcome screen is centered and viewport-locked without trapping short disp
 
 test('admin reporting reads Production only on the server and never exposes contact emails', async () => {
   const admin = await readFile(new URL('../app/admin/questionari/page.tsx', import.meta.url), 'utf8');
-  const migration = await readFile(new URL('../../../supabase/migrations/20261117142500_citizen_survey_admin_rehearsal_readonly.sql', import.meta.url), 'utf8');
+  const migration = await readFile(new URL('../../../supabase/migrations/20261117124447_citizen_survey_admin_rehearsal_readonly.sql', import.meta.url), 'utf8');
   assert.match(admin, /isAuthorizedAdmin\(\)/);
   assert.match(admin, /redirect\("\/admin\/login"\)/);
   assert.match(admin, /BIMARIS_SURVEY_REPORTING_SECRET_KEY/);

@@ -8,7 +8,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const crossSite = rejectCrossSiteAdminMutation(request);
   if (crossSite) return crossSite;
   if (!(await isAuthorizedAdmin())) return NextResponse.redirect(new URL("/admin/login", request.url), 303);
-  const id = decodeURIComponent((await params).id);
+  const id = (await params).id; // Next.js already decodes route params.
   const back = (s: string) => NextResponse.redirect(new URL(`/admin/fonti-mai/${encodeURIComponent(id)}?status=${s}`, request.url), 303);
   const db = createServiceClient();
   if (!db) return back("error");
@@ -22,7 +22,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return back(error ? "enable_refused" : enable ? "enabled" : "disabled");
   }
   const parsed = parseMaiSourceForm(form, id);
-  if (!parsed.ok) return back("invalid&field=" + parsed.error);
+  if (!parsed.ok) return NextResponse.redirect(new URL(`/admin/fonti-mai/${encodeURIComponent(id)}?status=invalid&field=${parsed.error}`, request.url), 303);
   // Registry Master identity and URL are kept: change them only through a new source.
   const value = current.origin === "registry_master" ? { ...parsed.value, url: current.url } : parsed.value;
   const { error } = await db.from("mai_sources").update(value).eq("source_id", id);

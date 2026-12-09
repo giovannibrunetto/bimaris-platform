@@ -12,7 +12,7 @@ export function romeLocalToIso(value: string): string | null {
 }
 
 
-/** True when the instant falls at 00:00 in Europe/Rome: imported events store a date-only day that way. */
+/** True when the instant falls at 00:00 in Europe/Rome. Prefer eventIsDateOnly, which also reads the stored precision. */
 export function isRomeMidnight(value: string | Date): boolean {
   const d = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(d.getTime())) return false;
@@ -27,4 +27,46 @@ export function formatRomeWhen(value: string | Date, options: Intl.DateTimeForma
     for (const key of ["timeStyle", "hour", "minute", "second", "hour12", "hourCycle"] as const) delete opts[key];
   }
   return new Intl.DateTimeFormat("it-IT", opts).format(d);
+}
+
+type EventPrecisionMetadata = { start_precision?: unknown; mai?: { start_precision?: unknown } | null } | null | undefined;
+
+/**
+ * Whether an event has only a day and no time. The precision recorded at acquisition wins
+ * (metadata.start_precision for manual events, metadata.mai.start_precision for MAI); only events
+ * without it fall back to the 00:00 heuristic, so a real event at midnight keeps its time.
+ */
+export function eventIsDateOnly(startsAt: string | Date, metadata?: EventPrecisionMetadata): boolean {
+  const precision = metadata?.start_precision ?? metadata?.mai?.start_precision;
+  if (precision === "date") return true;
+  if (precision === "datetime") return false;
+  return isRomeMidnight(startsAt);
+}
+
+const dayFormat = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" });
+const timeFormat = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Rome" });
+
+/**
+ * One wording for every page: «sabato 12 dicembre 2026 alle 21:00», «sabato 12 dicembre 2026» (solo data),
+ * «da sabato 12 dicembre 2026 a domenica 13 dicembre 2026» (più giorni).
+ */
+export function formatEventSpan(startsAt: string, endsAt?: string | null, metadata?: EventPrecisionMetadata): string {
+  const start = new Date(startsAt);
+  if (Number.isNaN(start.getTime())) return "Data da verificare";
+  const end = endsAt ? new Date(endsAt) : null;
+  const startDay = dayFormat.format(start);
+  if (end && !Number.isNaN(end.getTime()) && dayFormat.format(end) !== startDay) return `da ${startDay} a ${dayFormat.format(end)}`;
+  if (eventIsDateOnly(start, metadata)) return startDay;
+  const endTime = end && !Number.isNaN(end.getTime()) && end.getTime() > start.getTime() ? `–${timeFormat.format(end)}` : "";
+  return `${startDay} alle ${timeFormat.format(start)}${endTime}`;
+}
+
+/** Today's calendar day in Europe/Rome as YYYY-MM-DD. */
+export function romeToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
+/** "YYYY-MM-DD" interpreted as the start of that day in Europe/Rome. */
+export function romeDayToIso(value: string): string | null {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? romeLocalToIso(`${value}T00:00`) : null;
 }
