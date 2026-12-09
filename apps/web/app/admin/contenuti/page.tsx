@@ -143,7 +143,7 @@ export default async function ContentReview({ searchParams }: { searchParams: Pr
         <p><Link className="text-link" href="/admin/attivita?tipo=appuntamenti">Registro appuntamenti →</Link></p>
         </div>
       </section>}
-      <p className="admin-events__hint">La verifica non comporta pubblicazione automatica. Dopo l’approvazione, i nuovi contenuti pronti passano in Da pubblicare. Le modifiche ai contenuti già online seguono il proprio flusso di revisione.</p>
+      <p className="admin-events__hint">Gli appuntamenti si approvano e pubblicano in un solo passaggio dalla loro scheda. Per gli altri contenuti la verifica non comporta pubblicazione automatica. Dopo l’approvazione, i nuovi contenuti pronti passano in Da pubblicare. Le modifiche ai contenuti già online seguono il proprio flusso di revisione.</p>
     </div></section>
   </div>;
 }

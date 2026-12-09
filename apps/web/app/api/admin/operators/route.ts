@@ -1,4 +1,5 @@
 import { rejectCrossSiteAdminMutation } from "@/lib/admin-request-origin";
+import { safeHttpUrl, safeInstagramUrl } from "@/lib/safe-url";
 import { NextRequest, NextResponse } from "next/server";
 import { isAuthorizedAdmin } from "@/lib/admin-access";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -22,7 +23,7 @@ export async function POST(request:NextRequest){
  try{
   if(action==="save_profile"){
    const nextEmail=text(form,"email",200)||null;
-   const payload={name:text(form,"name",200),category:text(form,"category",120)||null,address:text(form,"address",300)||null,phone:text(form,"phone",80)||null,whatsapp:text(form,"whatsapp",80)||null,email:nextEmail,website:text(form,"website",500)||null,instagram:text(form,"instagram",500)||null,premium:form.get("premium")==="on",updated_at:new Date().toISOString()};
+   const payload={name:text(form,"name",200),category:text(form,"category",120)||null,address:text(form,"address",300)||null,phone:text(form,"phone",80)||null,whatsapp:text(form,"whatsapp",80)||null,email:nextEmail,website:safeHttpUrl(text(form,"website",500),{addScheme:true}),instagram:safeInstagramUrl(text(form,"instagram",500)),premium:form.get("premium")==="on",updated_at:new Date().toISOString()};
 
    // The operator contact email is editorial/public data only.
    // Supabase Auth identities and operator memberships are managed separately.

@@ -1,11 +1,12 @@
+import { romeLocalToIso } from "@/lib/rome-time";
+import { checkApiRateLimit } from "@/lib/api-rate-limit";
+import { rejectCrossSiteOperatorMutation } from "@/lib/operator-request-origin";
 import { NextRequest,NextResponse } from "next/server";
 import { createUserServerClient } from "@/lib/supabase/user-server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { recordOperatorNotice } from "@/lib/operator-notifications";
 
 const MONTHS:Record<string,number>={gennaio:1,febbraio:2,marzo:3,aprile:4,maggio:5,giugno:6,luglio:7,agosto:8,settembre:9,ottobre:10,novembre:11,dicembre:12};
-function lastSunday(year:number,month:number){const d=new Date(Date.UTC(year,month,0));return d.getUTCDate()-d.getUTCDay();}
-function romeOffset(year:number,month:number,day:number){const start=lastSunday(year,3),end=lastSunday(year,10);return month>3&&month<10||month===3&&day>=start||month===10&&day<end?"+02:00":"+01:00";}
 function inferYear(month:number,day:number){const now=new Date();let year=now.getUTCFullYear();const candidate=Date.UTC(year,month-1,day);if(candidate<now.getTime()-30*86400000)year++;return year;}
 function isValidCivilDate(year:number,month:number,day:number){if(!Number.isInteger(year)||!Number.isInteger(month)||!Number.isInteger(day)||month<1||month>12||day<1)return false;const d=new Date(Date.UTC(year,month-1,day));return d.getUTCFullYear()===year&&d.getUTCMonth()===month-1&&d.getUTCDate()===day;}
 function parseDate(text:string){let m=text.match(/\b(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?\b/);if(m){const day=Number(m[1]),month=Number(m[2]);let year=m[3]?Number(m[3]):inferYear(month,day);if(year<100)year+=2000;if(!isValidCivilDate(year,month,day))return null;return{day,month,year,raw:m[0]};}
@@ -49,6 +50,10 @@ function normalizedTitle(value:string){return value.normalize("NFD").replace(/[\
 function canonicalImportedTitle(value:string){let title=value;const d=parseDate(title);const t=parseTime(title);const price=parsePrice(title);if(d)title=title.replace(d.raw,"");if(t?.raw)title=title.replace(t.raw,"");if(price?.raw)title=title.replace(price.raw,"");title=title.replace(/\s*[-–—|:]\s*[-–—|:]+\s*/g," - ").replace(/^[\s\-–—|:]+|[\s\-–—|:]+$/g,"").replace(/[\s\-–—|:]+$/g,"");return normalizedTitle(title);}
 
 export async function POST(request:NextRequest){
+ const originError = rejectCrossSiteOperatorMutation(request);
+ if (originError) return originError;
+ const limit=await checkApiRateLimit(request,"calendar_import");
+ if(limit==="limited")return NextResponse.json({error:"Hai importato troppi calendari in poco tempo: riprova tra un'ora."},{status:429});
  const userDb=await createUserServerClient();if(!userDb)return NextResponse.json({error:"Accesso richiesto"},{status:401});
  const {data:claims}=await userDb.auth.getClaims();const userId=typeof claims?.claims?.sub==="string"?claims.claims.sub:null;if(!userId)return NextResponse.json({error:"Accesso richiesto"},{status:401});
  const body=await request.json().catch(()=>null) as {operator_id?:string;raw_text?:string;source_type?:string}|null;const operatorId=body?.operator_id?.trim(),raw=body?.raw_text?.trim();if(!operatorId||!raw)return NextResponse.json({error:"Calendario mancante"},{status:400});if(raw.length>12000)return NextResponse.json({error:"Il calendario è troppo lungo"},{status:400});
@@ -57,7 +62,7 @@ export async function POST(request:NextRequest){
  const blocks=extractBlocks(raw);const validationError=validateCalendar(raw,blocks);if(validationError)return NextResponse.json({error:validationError},{status:422});
  const sourceType=body?.source_type==="manual"?"manual":"whatsapp";
  const {data:batch,error:batchError}=await service.from("event_import_batches").insert({operator_id:operatorId,submitted_by:userId,source_type:sourceType,raw_text:raw,status:"pending"}).select("id").single();if(batchError||!batch)return NextResponse.json({error:"Impossibile salvare il calendario"},{status:500});
- const parsedRows=blocks.map(block=>{const d=parseDate(block)!;const t=parseTime(block)!;const price=parsePrice(block);const startsAt=`${d.year}-${String(d.month).padStart(2,"0")}-${String(d.day).padStart(2,"0")}T${String(t.hour).padStart(2,"0")}:${String(t.minute).padStart(2,"0")}:00${romeOffset(d.year,d.month,d.day)}`;return{operator_id:operatorId,title:cleanTitle(block,d.raw,t.raw,price?.raw||""),description:block,starts_at:startsAt,published:false,verification_status:"pending",source_type:sourceType,source_label:sourceType==="whatsapp"?"Calendario inviato dall'operatore":"Inserimento manuale operatore",import_batch_id:batch.id,metadata:{raw_block:block,price_eur:price?.value??null,parser_version:6}};});
+ const parsedRows=blocks.map(block=>{const d=parseDate(block)!;const t=parseTime(block)!;const price=parsePrice(block);const startsAt=romeLocalToIso(`${d.year}-${String(d.month).padStart(2,"0")}-${String(d.day).padStart(2,"0")}T${String(t.hour).padStart(2,"0")}:${String(t.minute).padStart(2,"0")}`)!;return{operator_id:operatorId,title:cleanTitle(block,d.raw,t.raw,price?.raw||""),description:block,starts_at:startsAt,published:false,verification_status:"pending",source_type:sourceType,source_label:sourceType==="whatsapp"?"Calendario inviato dall'operatore":"Inserimento manuale operatore",import_batch_id:batch.id,metadata:{raw_block:block,price_eur:price?.value??null,parser_version:6}};});
  const starts=[...new Set(parsedRows.map(row=>row.starts_at))];
  const {data:existing}=starts.length?await service.from("events").select("title,starts_at,metadata").eq("operator_id",operatorId).in("starts_at",starts):{data:[]};
  const existingKeys=new Set((existing??[]).flatMap(row=>{const iso=new Date(row.starts_at).toISOString();const rawBlock=typeof row.metadata?.raw_block==="string"?row.metadata.raw_block:"";const candidates=[normalizedTitle(row.title),canonicalImportedTitle(row.title)];if(rawBlock){const d=parseDate(rawBlock),t=parseTime(rawBlock),price=parsePrice(rawBlock);if(d)candidates.push(normalizedTitle(cleanTitle(rawBlock,d.raw,t?.raw||"",price?.raw||"")));}return [...new Set(candidates.filter(Boolean))].map(title=>`${iso}|${title}`);}));

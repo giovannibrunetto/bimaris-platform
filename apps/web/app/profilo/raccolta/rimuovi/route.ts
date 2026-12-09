@@ -1,7 +1,9 @@
+import { rejectCrossSiteOperatorMutation } from "@/lib/operator-request-origin";
 import { NextResponse } from "next/server";
 import { createUserServerClient } from "@/lib/supabase/user-server";
 
 export async function POST(request:Request){
+  const crossSite=rejectCrossSiteOperatorMutation(request);if(crossSite)return crossSite;
  const supabase=await createUserServerClient();
  if(!supabase)return NextResponse.redirect(new URL("/accedi",request.url),303);
  const{data:claimsData}=await supabase.auth.getClaims();

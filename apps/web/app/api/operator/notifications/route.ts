@@ -1,3 +1,4 @@
+import { rejectCrossSiteOperatorMutation } from "@/lib/operator-request-origin";
 import {NextRequest,NextResponse} from "next/server";
 import {createUserServerClient} from "@/lib/supabase/user-server";
 import {createServiceClient} from "@/lib/supabase/server";
@@ -37,6 +38,7 @@ export async function GET(request:NextRequest){
  return NextResponse.json({notifications:notices,unread:notices.filter(n=>!n.read).length},{headers:{"Cache-Control":"no-store"}});
 }
 export async function POST(request:NextRequest){
+  const crossSite=rejectCrossSiteOperatorMutation(request);if(crossSite)return crossSite;
  const body=await request.json().catch(()=>null);
  const operatorId=typeof body?.operatorId==="string"?body.operatorId:"";
  if(!operatorId)return error(400,"Attività mancante");

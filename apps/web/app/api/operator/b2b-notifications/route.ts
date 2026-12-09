@@ -1,3 +1,4 @@
+import { rejectCrossSiteOperatorMutation } from "@/lib/operator-request-origin";
 import {NextRequest,NextResponse} from "next/server";
 import {createUserServerClient} from "@/lib/supabase/user-server";
 import {createServiceClient} from "@/lib/supabase/server";
@@ -39,6 +40,7 @@ export async function GET(req:NextRequest){
  return NextResponse.json({notifications:visible,unread:visible.filter(n=>!n.read).length,emailEnabled:pref?.email_enabled===true});
 }
 export async function POST(req:NextRequest){
+  const crossSite=rejectCrossSiteOperatorMutation(req);if(crossSite)return crossSite;
  const body=await req.json().catch(()=>null);
  const operatorId=typeof body?.operatorId==="string"?body.operatorId:"";
  if(!operatorId)return NextResponse.json({error:"Missing operatorId"},{status:400});

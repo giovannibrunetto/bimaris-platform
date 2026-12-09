@@ -12,6 +12,17 @@ function authClient() {
   return createBrowserClient(url, key, { auth: { detectSessionInUrl: false } });
 }
 
+/** The list of accounts allowed here lives on the server (M10), not in this bundle. */
+async function recoveryAllowed(): Promise<boolean> {
+  try {
+    const res = await fetch("/api/admin/recovery-eligibility", { cache: "no-store", credentials: "same-origin" });
+    const data = await res.json() as { allowed?: boolean };
+    return data.allowed === true;
+  } catch {
+    return false;
+  }
+}
+
 export default function AdminPasswordRecovery() {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -38,9 +49,9 @@ export default function AdminPasswordRecovery() {
           setMessage("Collegamento di recupero non valido o scaduto.");
           return;
         }
-        const { data, error: identityError } = await supabase.auth.getUser();
+        const allowed = await recoveryAllowed();
         if (!active) return;
-        if (!identityError && data.user?.email?.toLowerCase() === "giovannibrunetto84+bimaris-test2@gmail.com") {
+        if (allowed) {
           setRecovery(true);
         } else {
           setMessage("Recupero non autorizzato per questo account di collaudo.");
@@ -81,8 +92,7 @@ export default function AdminPasswordRecovery() {
     if (password.length < 12 || password !== confirm) { setMessage("Usa almeno 12 caratteri e conferma la stessa password."); return; }
     setBusy(true); setMessage("");
     // DS-MFA-01: this temporary recovery page is authorized for the synthetic test account only.
-    const { data: identity, error: identityError } = await supabase.auth.getUser();
-    if (identityError || identity.user?.email?.toLowerCase() !== "giovannibrunetto84+bimaris-test2@gmail.com") {
+    if (!(await recoveryAllowed())) {
       setMessage("Recupero non autorizzato per questo account di collaudo.");
       setBusy(false);
       return;

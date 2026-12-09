@@ -163,11 +163,11 @@ test("event queue requires an inspection before any admin mutation", () => {
   assert.match(detail, /event\.location/);
   assert.match(detail, /event\.source_url/);
   assert.match(detail, /event\.id/);
-  assert.match(detail, /Approva evento/);
+  assert.match(detail, /Approva e pubblica/);  // one step for every source (manual, operator, MAI)
   assert.match(detail, /Scarta evento/);
   assert.match(detail, /Pubblica evento/);
   assert.match(action, /rejectCrossSiteAdminMutation/);
-  assert.match(action, /await isAuthorizedAdmin\(\)/);
+  assert.match(action, /await (isAuthorizedAdmin|getVerifiedSuperAdmin)\(\)/);
   assert.match(action, /transition\.expectedStatus/);
   assert.match(css, /admin-events__card--compact/);
   assert.match(css, /@media\(max-width:650px\)/);

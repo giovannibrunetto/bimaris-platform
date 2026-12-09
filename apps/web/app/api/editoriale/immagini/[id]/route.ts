@@ -15,7 +15,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (!db) return missing();
     const url = `/api/editoriale/immagini/${id}`;
     const [culture, legend, village, historical] = await Promise.all([
-      db.from("culture_images").select("id").eq("id", id).eq("image_url", url).maybeSingle(),
+      // M13: a gallery image is public only when its culture entry is published.
+      db.from("culture_images").select("id,culture_entries!inner(published)").eq("id", id).eq("image_url", url).eq("culture_entries.published", true).maybeSingle(),
       db.from("stories").select("id").eq("published", true).eq("image_url", url).limit(1).maybeSingle(),
       db.from("villages").select("id").eq("published", true).eq("image_url", url).limit(1).maybeSingle(),
       db.from("historical_editorial_stories").select("id").eq("published", true).contains("content", { cover: { id } }).limit(1).maybeSingle(),

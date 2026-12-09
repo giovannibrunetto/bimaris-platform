@@ -1,0 +1,3 @@
+drop policy if exists "public read participants for published experiences" on public.experience_operators;
+drop policy if exists "operator members read own experience participants" on public.experience_operators;
+create policy "published participants or operator members read" on public.experience_operators for select to anon,authenticated using (exists (select 1 from public.experiences e where e.id=experience_operators.experience_id and e.published=true and e.review_status='approved') or exists (select 1 from public.experiences e join public.operator_memberships m on m.operator_id=e.operator_id where e.id=experience_operators.experience_id and m.user_id=(select auth.uid())));

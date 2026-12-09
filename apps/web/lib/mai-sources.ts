@@ -65,3 +65,22 @@ export const maiFamilyLabel: Record<MaiFamily, string> = {
 export const maiAuthorizationLabel: Record<MaiAuthorization, string> = {
   not_authorized: "Non autorizzata", authorized: "Autorizzata", suspended: "Sospesa", blocked_external: "Bloccata da impedimento esterno",
 };
+
+export const maiQualificationLabel: Record<string, string> = {
+  not_qualified: "Non ancora verificata", qualified_offline: "Verificata su copia locale", qualified_real: "Verificata con acquisizione reale", not_usable: "Non utilizzabile",
+};
+export const maiRunStatusLabel: Record<string, string> = { running: "in corso", completed: "completata", stopped: "interrotta" };
+export const maiTriggerLabel: Record<string, string> = { scheduled: "pianificata", manual: "su richiesta", pilot: "pilota" };
+export const maiRequestStatusLabel: Record<string, string> = { queued: "in attesa", taken: "in esecuzione", done: "eseguita", refused: "non eseguita" };
+export const maiLastStatusLabel: Record<string, string> = { completed: "riuscita", completed_with_warnings: "riuscita con avvisi", failed: "fallita" };
+
+/** One plain-language health line for the administrator. */
+export function maiHealth(s: { enabled: boolean; authorization_status: string; last_run_at: string | null; last_status: string | null; frequency_hours: number }, now = Date.now()) {
+  if (s.authorization_status === "blocked_external") return { tone: "danger" as const, text: "Bloccata da un impedimento esterno (es. accesso negato dal sito)." };
+  if (!s.enabled) return { tone: "info" as const, text: s.authorization_status === "authorized" ? "Autorizzata ma non attiva: attivala per includerla nelle acquisizioni." : "Non attiva: per attivarla serve prima l'autorizzazione." };
+  if (!s.last_run_at) return { tone: "warn" as const, text: "Attiva, ma non è ancora stata letta." };
+  if (now - Date.parse(s.last_run_at) > s.frequency_hours * 2 * 3600_000) return { tone: "warn" as const, text: "In ritardo: l'ultima lettura è più vecchia del doppio della frequenza prevista." };
+  if (s.last_status === "failed") return { tone: "danger" as const, text: "L'ultima lettura è fallita: guarda l'errore qui sotto." };
+  if (s.last_status === "completed_with_warnings") return { tone: "warn" as const, text: "Funziona, ma alcuni appuntamenti sono stati scartati perché incompleti." };
+  return { tone: "ok" as const, text: "Funziona regolarmente." };
+}

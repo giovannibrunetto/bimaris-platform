@@ -1,0 +1,1 @@
+alter policy "operator members read own revision media" on public.experience_revision_media using (exists (select 1 from public.operator_memberships m where m.operator_id=experience_revision_media.operator_id and m.user_id=(select auth.uid())));

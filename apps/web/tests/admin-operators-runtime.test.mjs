@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as ts from "typescript";
+import * as safeUrl from "../lib/safe-url.ts";
 
 // Exercise the actual operator POST handler with stubbed services.
 // No network, secrets, database changes or Vercel deployment required.
@@ -39,6 +40,7 @@ async function request(headers, authorized = false) {
   const fakeRequire = (name) => {
     if (name === "@/lib/admin-request-origin") return { rejectCrossSiteAdminMutation };
     if (name === "next/server") return { NextResponse: mockResponse };
+    if (name === "@/lib/safe-url") return safeUrl;
     if (name === "@/lib/admin-access") return {
       isAuthorizedAdmin: async () => { authCalls++; return authorized; },
     };

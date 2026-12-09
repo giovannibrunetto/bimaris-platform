@@ -1,4 +1,5 @@
 import { rejectCrossSiteAdminMutation } from "@/lib/admin-request-origin";
+import { safeHttpUrl } from "@/lib/safe-url";
 import { NextRequest, NextResponse } from "next/server";
 import { isAuthorizedAdmin } from "@/lib/admin-access";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -65,7 +66,7 @@ export async function POST(request: NextRequest) {
         duration_minutes: intOrNull(text(form.get("duration_minutes"), 10), 1, 10080),
         target: text(form.get("target"), 180) || null,
         territory: text(form.get("territory"), 180) || null,
-        image_url: text(form.get("image_url"), 1200) || null,
+        image_url: safeHttpUrl(text(form.get("image_url"), 1200)) ?? (text(form.get("image_url"), 1200).startsWith("/") && !text(form.get("image_url"), 1200).startsWith("//") ? text(form.get("image_url"), 1200) : null),
         image_alt: text(form.get("image_alt"), 300) || null,
         featured: form.get("featured") === "yes",
         published: false,

@@ -26,7 +26,7 @@ for (const path of guarded) {
   test(`${path}: checks origin and admin authorization before mutations (source contract)`, () => {
     const source = read(path);
     const guard = source.indexOf("rejectCrossSiteAdminMutation(request);");
-    const auth = source.indexOf("await isAuthorizedAdmin()");
+    const auth = Math.max(source.indexOf("await isAuthorizedAdmin()"), source.indexOf("await getVerifiedSuperAdmin()"));
     const body = source.indexOf("request.formData()");
     assert.ok(guard >= 0, "origin guard missing");
     if (!path.endsWith("/logout/route.ts")) assert.ok(auth > guard, "admin auth must follow origin guard");

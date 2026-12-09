@@ -45,10 +45,12 @@ export default async function AdminPage() {
     { count: pendingApps, singular: "candidatura", plural: "candidature" },
     { count: pendingProfileRevs, singular: "modifica al profilo", plural: "modifiche ai profili" },
     { count: pendingExperiences + pendingRevs, singular: "esperienza", plural: "esperienze" },
-    { count: pendingEvents, singular: "appuntamento MAI", plural: "appuntamenti MAI" },
+    { count: pendingEvents, singular: "appuntamento", plural: "appuntamenti" },
   ].filter(item => item.count > 0).map(item => `${item.count} ${item.count === 1 ? item.singular : item.plural}`).join(" · ");
   const workItems = [
     {href:"/admin/contenuti",label:"Contenuti da esaminare",description:reviewBreakdown || "Nessuna pratica in attesa",value:pendingApps+pendingOperatorArea+pendingEvents},
+    {href:"/admin/eventi#pending-events",label:"Appuntamenti da esaminare",description:pendingEvents>0?"Trovati dal MAI, inseriti a mano o proposti dagli operatori":"Nessun appuntamento in attesa · puoi inserirne uno tu",value:pendingEvents},
+    {href:"/admin/eventi/nuovo",label:"Inserisci appuntamenti",description:"Un appuntamento con il modulo guidato o molti insieme da un file CSV",value:null as number|null},
     {href:"/admin/attivita?view=ready",label:"Contenuti pronti da pubblicare",description:readyToPublish>0?`${experiencesToPublish} esperienze · ${eventsToPublish} appuntamenti · ${editorialToPublish} editoriali`:"Nessun contenuto pronto",value:readyToPublish},
   ];
   const statusItems = [
@@ -71,7 +73,7 @@ export default async function AdminPage() {
                   <strong>{item.label}</strong>
                   <small>{item.description}</small>
                 </span>
-                <span className={`admin-dashboard__task-count${item.value > 0 ? " admin-dashboard__task-count--pending" : ""}`}>{item.value}</span>
+                {item.value === null ? <span className="admin-dashboard__task-count" aria-hidden="true">+</span> : <span className={`admin-dashboard__task-count${item.value > 0 ? " admin-dashboard__task-count--pending" : ""}`}>{item.value}</span>}
                 <span className="admin-dashboard__task-arrow" aria-hidden="true">→</span>
               </Link>)}
             </div>

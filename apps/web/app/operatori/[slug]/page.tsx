@@ -5,23 +5,23 @@ import { BehaviorTrackedLink } from "@/components/BehaviorTrackedLink";
 import { ExperienceCard } from "@/components/ExperienceCard";
 import { getPublishedExperiencesByOperatorSlug, getPublishedOperatorBySlug } from "@/data/operators";
 import { createUserServerClient } from "@/lib/supabase/user-server";
-import { createServiceClient } from "@/lib/supabase/server";
-import { formatRomeWhen } from "@/lib/rome-time";
+import { createPublicClient } from "@/lib/supabase/public";
+import { formatEventSpan } from "@/lib/rome-time";
+import { safeHttpUrl, safeInstagramUrl } from "@/lib/safe-url";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-function externalUrl(value?: string) { if (!value) return undefined; return /^https?:\/\//i.test(value) ? value : `https://${value}`; }
+function externalUrl(value?: string) { return safeHttpUrl(value, { addScheme: true }) ?? undefined; }
 function whatsappUrl(value?: string, message?: string) { if (!value) return undefined; const digits=value.replace(/\D/g,""); if(!digits)return undefined; return `https://wa.me/${digits}${message?`?text=${encodeURIComponent(message)}`:""}`; }
-function formatEventDate(value:string){return formatRomeWhen(value,{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});}
 
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{const {slug}=await params;const [operator,experiences]=await Promise.all([getPublishedOperatorBySlug(slug),getPublishedExperiencesByOperatorSlug(slug)]);if(!operator)return{};const imageUrl=operator.imageUrl??experiences.find(e=>e.imageUrl)?.imageUrl;return{title:`${operator.name} | Operatori BIMARIS`,description:operator.description,openGraph:imageUrl?{images:[imageUrl]}:undefined};}
 
 export default async function OperatorDetailPage({params,searchParams}:{params:Promise<{slug:string}>;searchParams:Promise<{da?:string}>}){
  const {slug}=await params; const [operator,experiences]=await Promise.all([getPublishedOperatorBySlug(slug),getPublishedExperiencesByOperatorSlug(slug)]); if(!operator)notFound();
- const service=createServiceClient(); const now=new Date().toISOString(); const {data:eventData}=service?await service.from("events").select("id,title,description,starts_at,ends_at,location,source_url,source_label").eq("operator_id",operator.id).eq("published",true).gte("starts_at",now).order("starts_at",{ascending:true}).limit(12):{data:[]}; const events=eventData??[];
+ const publicDb=createPublicClient(); const now=new Date().toISOString(); const {data:eventData}=publicDb?await publicDb.from("events").select("id,title,description,starts_at,ends_at,location,source_url,source_label,metadata").eq("operator_id",operator.id).eq("published",true).eq("verification_status","verified").or(`ends_at.gte.${now},and(ends_at.is.null,starts_at.gte.${now})`).order("starts_at",{ascending:true}).limit(12):{data:[]}; const events=eventData??[];
  const userClient=await createUserServerClient(); let canEdit=false; if(userClient){const {data:claimsData}=await userClient.auth.getClaims();const userId=typeof claimsData?.claims?.sub==="string"?claimsData.claims.sub:null;if(userId){const {data:membership}=await userClient.from("operator_memberships").select("operator_id").eq("user_id",userId).eq("operator_id",operator.id).maybeSingle();canEdit=Boolean(membership);}}
- const website=externalUrl(operator.website); const instagram=externalUrl(operator.instagram); const whatsapp=whatsappUrl(operator.whatsapp,`Buongiorno, vi contatto tramite BIMARIS. Ho visto la vostra realtà sulla piattaforma e vorrei ricevere maggiori informazioni.`); const directions=`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(operator.googleMapsQuery)}`;
+ const website=externalUrl(operator.website); const instagram=safeInstagramUrl(operator.instagram) ?? undefined; const whatsapp=whatsappUrl(operator.whatsapp,`Buongiorno, vi contatto tramite BIMARIS. Ho visto la vostra realtà sulla piattaforma e vorrei ricevere maggiori informazioni.`); const directions=`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(operator.googleMapsQuery)}`;
  const attribution={operatorId:operator.slug,operatorName:operator.name,sourceType:"operator",sourceId:operator.slug}; const analyticsBase={operator_id:operator.slug,operator_name:operator.name,source_type:"operator",source_id:operator.slug};
  const experienceCover=experiences.find(experience=>experience.imageUrl); const heroImage=operator.imageUrl??experienceCover?.imageUrl; const heroAlt=operator.imageAlt??experienceCover?.imageAlt??operator.name;
  const origin=(await searchParams).da;
@@ -67,7 +67,7 @@ export default async function OperatorDetailPage({params,searchParams}:{params:P
    </aside>
   </div></section>
 
-  {events.length>0&&<section className="operator-detail-shell"><div className="section-head"><div><div className="kicker">Prossimi appuntamenti</div><h2>Calendario di {operator.name}</h2></div><p>Eventi e aggiornamenti verificati collegati direttamente a questa realtà.</p></div><div className="cards">{events.map(event=><article key={event.id} className="card" style={{padding:24}}><div className="eyebrow">{formatEventDate(event.starts_at)}</div><h3 style={{margin:"8px 0 10px"}}>{event.title}</h3>{event.location&&<p style={{margin:"0 0 8px",fontWeight:700}}>{event.location}</p>}{event.description&&<p style={{margin:"0 0 14px",color:"var(--muted)"}}>{event.description}</p>}{event.source_url&&<a className="text-link" href={event.source_url} target="_blank" rel="noreferrer">Fonte ufficiale{event.source_label?` · ${event.source_label}`:""} →</a>}</article>)}</div></section>}
+  {events.length>0&&<section className="operator-detail-shell"><div className="section-head"><div><div className="kicker">Prossimi appuntamenti</div><h2>Calendario di {operator.name}</h2></div><p>Eventi e aggiornamenti verificati collegati direttamente a questa realtà.</p></div><div className="cards">{events.map(event=><article key={event.id} className="card" style={{padding:24}}><div className="eyebrow">{formatEventSpan(event.starts_at,event.ends_at,event.metadata)}</div><h3 style={{margin:"8px 0 10px"}}>{event.title}</h3>{event.location&&<p style={{margin:"0 0 8px",fontWeight:700}}>{event.location}</p>}{event.description&&<p style={{margin:"0 0 14px",color:"var(--muted)"}}>{event.description}</p>}{safeHttpUrl(event.source_url)&&<a className="text-link" href={safeHttpUrl(event.source_url)!} target="_blank" rel="noopener noreferrer">Fonte ufficiale{event.source_label?` · ${event.source_label}`:""} →</a>}</article>)}</div></section>}
 
   {experiences.length>0&&<section className="operator-detail-shell operator-experiences" aria-labelledby="operator-experiences-title"><h2 id="operator-experiences-title">Le esperienze di {operator.name}</h2><div className="operator-experiences-grid">{experiences.map(experience=><ExperienceCard key={experience.id} experience={experience} href={`/esperienze/${experience.slug}?operatore=${encodeURIComponent(operator.slug)}${fromProfile?"&da=profilo":origin==="area-operatore"?"&da=area-operatore":""}`}/>)}</div></section>}
   <section className="operator-detail-shell" style={{paddingTop:30,paddingBottom:50}}>{fromProfile ? <Link className="text-link" href="/profilo">← Torna all’Area personale</Link> : origin!=="area-operatore" && <Link className="text-link" href="/operatori">← Tutti gli operatori</Link>}</section>

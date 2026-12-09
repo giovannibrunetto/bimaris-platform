@@ -6,7 +6,7 @@ const api=read("../app/api/operator/notifications/route.ts");
 const bell=read("../app/area-operatore/OperatorNotificationBell.tsx");
 const nav=read("../app/area-operatore/OperatorWorkspaceSwitcher.tsx");
 const css=read("../app/area-operatore/operator-notification-bell.css");
-const schema=read("../../../supabase/migrations/20261120142500_operator_notifications_center.sql");
+const schema=read("../../../supabase/migrations/20261120123559_operator_notifications_center_staging.sql");
 const write=read("../lib/operator-notifications.ts");
 
 test("notification GET and POST authorize membership before service-role read or write",()=>{
