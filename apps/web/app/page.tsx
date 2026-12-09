@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { PrelaunchHome } from "@/components/PrelaunchHome";
+import { isPrelaunchEnabled } from "@/lib/prelaunch-mode";
 
 export const revalidate = 300;
 
@@ -11,6 +13,8 @@ const discoveryCategories = [
 ];
 
 export default function Home() {
+  if (isPrelaunchEnabled()) return <PrelaunchHome />;
+
   return (
     <>
       <section className="brand-hero brand-hero-compact">

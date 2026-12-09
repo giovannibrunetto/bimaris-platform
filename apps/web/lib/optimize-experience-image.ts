@@ -1,5 +1,5 @@
-const MAX_EDGE = 1800;
-const WEBP_QUALITY = 0.82;
+const MAX_EDGE = 2400;
+const WEBP_QUALITY = 0.9;
 const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
 
 function loadImage(file: File) {
@@ -17,14 +17,23 @@ export async function optimizeExperienceImage(file: File): Promise<File> {
   if (file.size > MAX_SOURCE_BYTES) throw new Error("La fotografia supera 20 MB");
 
   const image = await loadImage(file);
-  const scale = Math.min(1, MAX_EDGE / Math.max(image.naturalWidth, image.naturalHeight));
+  const longestEdge = Math.max(image.naturalWidth, image.naturalHeight);
+  const scale = longestEdge > MAX_EDGE ? MAX_EDGE / longestEdge : 1;
   const width = Math.max(1, Math.round(image.naturalWidth * scale));
   const height = Math.max(1, Math.round(image.naturalHeight * scale));
+
+  // Storage intentionally accepts only WebP. Keep an already-compliant WebP unchanged
+  // when no resize is needed, but normalize JPEG/PNG/other browser-readable images
+  // to WebP even when their dimensions are already within the delivery envelope.
+  if (scale === 1 && file.type === "image/webp") return file;
+
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d", { alpha: false });
   if (!context) throw new Error("Ottimizzazione immagine non disponibile");
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
   context.drawImage(image, 0, 0, width, height);
 
   const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/webp", WEBP_QUALITY));

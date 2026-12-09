@@ -28,8 +28,12 @@ export type Experience = {
   excerpt: string;
   description: string;
   territory: TerritorySlug;
+  /** Compatibility field for older public filters; new records are classified by interests + activities. */
   category: CategorySlug;
   categoryName: string;
+  interestKey?: string;
+  interestNames?: string[];
+  activityNames?: string[];
   location: string;
   duration?: string;
   priceFrom?: number;
