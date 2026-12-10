@@ -41,3 +41,9 @@ test("a site added from the panel shows «in prova» until it gives events", () 
   assert.match(maiHealth({ ...base, last_run_at: new Date().toISOString() }).text, /In prova: letta/);
   assert.equal(maiHealth({ ...base, qualification_status: "qualified_real", last_run_at: new Date().toISOString(), last_status: "completed" }).tone, "ok");
 });
+test("source id route param is decoded once", async () => {
+  const { maiSourceIdParam } = await import("../lib/mai-sources.ts");
+  assert.equal(maiSourceIdParam("ADMIN%3Abakeca.it"), "ADMIN:bakeca.it");
+  assert.equal(maiSourceIdParam("ADMIN:bakeca.it"), "ADMIN:bakeca.it");
+  assert.equal(maiSourceIdParam("bad%E0"), "bad%E0");
+});
