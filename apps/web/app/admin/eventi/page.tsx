@@ -48,9 +48,9 @@ const notifications: Record<string, string> = {
   past_confirm_required: "Questo evento è già passato: aprilo e conferma esplicitamente se vuoi pubblicarlo lo stesso.",
 };
 
-export default async function AdminEventsPage({ searchParams }: { searchParams: Promise<{ status?: string; origine?: string; archiviati?: string; archivia?: string }> }) {
+export default async function AdminEventsPage({ searchParams }: { searchParams: Promise<{ status?: string; origine?: string; archiviati?: string; archivia?: string; pubblica?: string; pubblicati?: string; saltati?: string; errori?: string }> }) {
   if (!(await isAuthorizedAdmin())) redirect("/admin/login");
-  const { status, origine, archiviati, archivia } = await searchParams;
+  const { status, origine, archiviati, archivia, pubblica, pubblicati, saltati, errori } = await searchParams;
   const origin = origine && ORIGINS[origine] ? origine : "tutti";
   const db = createServiceClient();
   if (!db) throw new Error("Supabase non configurato");
@@ -81,6 +81,15 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
   const approvedRows = (approvedData ?? []) as Row[];
   const total = count ?? rows.length;
   const expired = archiviati && /^\d{1,5}$/.test(archiviati) ? Number(archiviati) : null;
+  const countParam = (v?: string) => v && /^\d{1,5}$/.test(v) ? Number(v) : null;
+  const bulk = countParam(pubblicati);
+  const bulkSkipped = countParam(saltati) ?? 0;
+  const bulkFailed = countParam(errori) ?? 0;
+  // «Pubblica tutti» covers only the events listed here without warnings; flagged ones are checked one by one.
+  const flagged = (row: Row) => (row.metadata?.mai_possible_duplicates?.length ?? 0) > 0 || Boolean(row.metadata?.mai_disappeared) || Boolean(row.metadata?.mai_update_flag);
+  const publishable = rows.filter(row => !flagged(row));
+  const flaggedCount = rows.length - publishable.length;
+  const filterQuery = origin === "tutti" ? "" : `origine=${origin}&`;
 
   return <div className="admin-events">
     <AdminSectionHeader
@@ -91,6 +100,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
     <section id="pending-events" className="admin-events__body" aria-label="Coda eventi">
       <div className="admin-events__container">
         {status && notifications[status] && <p role="status" className="admin-events__notice">{notifications[status]}</p>}
+        {bulk !== null && <p role="status" className="admin-events__notice">{bulk === 0 ? "Nessun evento pubblicato." : `${bulk} ${bulk === 1 ? "evento pubblicato: è già visibile" : "eventi pubblicati: sono già visibili"} nella pagina Eventi.`}{bulkSkipped > 0 ? ` ${bulkSkipped} ${bulkSkipped === 1 ? "è stato saltato" : "sono stati saltati"} perché già gestiti, già passati o con un avviso da controllare.` : ""}{bulkFailed > 0 ? ` ${bulkFailed} non ${bulkFailed === 1 ? "è stato pubblicato" : "sono stati pubblicati"} per un errore: riprova.` : ""}</p>}
         {expired !== null && <p role="status" className="admin-events__notice">{expired === 0 ? "Nessun evento passato da archiviare." : `${expired} ${expired === 1 ? "evento passato è stato archiviato" : "eventi passati sono stati archiviati"} come scartati. Il MAI non li riproporrà.`}</p>}
         {reports.length > 0 && <details className="admin-events__card" style={{ marginBottom: 16 }}>
           <summary><strong>Segnalazioni dei visitatori ({reports.length} più recenti)</strong></summary>
@@ -103,6 +113,14 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
           <div><span className="admin-events__eyebrow">Coda di revisione</span><h2>In attesa di una tua decisione</h2></div>
           <strong aria-label={`${total} eventi in attesa`}>{total} {total === 1 ? "evento" : "eventi"}</strong>
         </div>
+        {publishable.length > 0 && (pubblica === "conferma"
+          ? <form action="/api/admin/events/publish-all" method="post" className="admin-events__actions" aria-label="Conferma pubblicazione di tutti gli eventi">
+              {publishable.map(row => <input key={row.id} type="hidden" name="id" value={row.id}/>)}
+              <p className="admin-events__hint"><strong>Confermi?</strong> {publishable.length === 1 ? "L'evento qui sotto diventa subito visibile" : `I ${publishable.length} eventi qui sotto diventano subito visibili`} nella pagina Eventi.{flaggedCount > 0 ? ` ${flaggedCount === 1 ? "L'evento con un avviso resta" : `I ${flaggedCount} eventi con un avviso restano`} in coda: controllali uno per uno.` : ""}</p>
+              <button className="admin-events__approve" type="submit">Sì, pubblica {publishable.length === 1 ? "l'evento" : `tutti i ${publishable.length} eventi`}</button>
+              <Link className="admin-secondary" href={`/admin/eventi?${filterQuery}#pending-events`}>Annulla</Link>
+            </form>
+          : <p className="admin-events__actions"><Link className="admin-events__approve admin-events__publish-all" href={`/admin/eventi?${filterQuery}pubblica=conferma#pending-events`}>Pubblica tutti ({publishable.length})…</Link></p>)}
         {total > rows.length && <p className="admin-events__hint">Sono mostrati i primi {rows.length}, dal più vicino nel tempo. Gli altri compaiono man mano che gestisci questi.</p>}
         {rows.length === 0
           ? <div className="admin-events__empty"><h3>Nessun evento da controllare</h3><p>La coda è vuota. Puoi <Link href="/admin/eventi/nuovo">inserire un evento</Link> o controllare lo stato delle <Link href="/admin/fonti-mai">fonti MAI</Link>.</p></div>
