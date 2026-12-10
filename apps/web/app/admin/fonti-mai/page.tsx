@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AdminSectionHeader from "../AdminSectionHeader";
 import { redirect } from "next/navigation";
 import { isAuthorizedAdmin } from "@/lib/admin-access";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -48,16 +49,11 @@ export default async function MaiSourcesPage({ searchParams }: { searchParams: P
   const withErrors = all.filter(s => s.last_error).length;
 
   return <div className="admin-events">
-    <header className="admin-events__hero"><div className="admin-events__container">
-      <div className="admin-events__eyebrow">Amministrazione / Motore di Acquisizione Intelligente</div>
-      <h1>Gestione fonti MAI</h1>
-      <p>Fonti del Registro Master e fonti aggiunte dall'amministrazione. Il MAI interroga solo le fonti attive e autorizzate; gli eventi acquisiti arrivano nella coda «Da esaminare» e non vengono mai pubblicati automaticamente.</p>
-      <nav className="admin-events__links" aria-label="Navigazione amministrativa">
-        <Link href="/admin">← Centro operativo</Link>
-        <Link href="/admin/eventi?origine=mai#pending-events">Eventi MAI da esaminare ({pendingCount ?? 0})</Link>
-        <Link href="/admin/eventi/nuovo">+ Inserisci eventi a mano</Link>
-      </nav>
-    </div></header>
+    <AdminSectionHeader
+      title="Fonti MAI"
+      description="Le fonti da cui il MAI (Motore di Acquisizione Intelligente) legge gli eventi. Il MAI interroga solo le fonti attive e autorizzate; gli eventi trovati arrivano in «Eventi da esaminare» e non vengono mai pubblicati automaticamente."
+      actions={<><Link className="admin-primary" href="/admin/eventi?origine=mai#pending-events">Eventi MAI da esaminare ({pendingCount ?? 0})</Link><Link href="/admin/eventi/nuovo">+ Inserisci eventi a mano</Link><Link href="/admin">← Centro operativo</Link></>}
+    />
     <section className="admin-events__body"><div className="admin-events__container">
       {status && notices[status] && <p role="status" className="admin-events__notice">{notices[status]}{status === "invalid" && field && fieldHelp[field] ? ` ${fieldHelp[field]}` : ""}</p>}
       <div className="admin-events__summary">
