@@ -35,7 +35,7 @@ function PreviewList({ preview, skip, toggle }: { preview: Preview; skip: Set<nu
           {r.errors.length > 0 && <ul>{r.errors.map((e, i) => <li key={i}>{e}</li>)}</ul>}
           {r.warnings.length > 0 && <ul>{r.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>}
           {r.ok && toggle && <label className="admin-form__check" style={{ marginTop: 8, fontSize: 14 }}>
-            <input type="checkbox" checked={!skip.has(r.index)} onChange={() => toggle(r.index)}/> Importa questo appuntamento
+            <input type="checkbox" checked={!skip.has(r.index)} onChange={() => toggle(r.index)}/> Importa questo evento
           </label>}
           {!r.ok && <p>Questa riga non verrà importata: correggila nel file e caricalo di nuovo, oppure inseriscila con il modulo singolo.</p>}
         </div>
@@ -46,13 +46,13 @@ function PreviewList({ preview, skip, toggle }: { preview: Preview; skip: Set<nu
 
 function SavedNotice({ saved, reset }: { saved: Saved; reset: () => void }) {
   return <div className="admin-alert admin-alert--ok" role="status">
-    <strong>{saved.created === 1 ? "Appuntamento inserito." : `${saved.created} appuntamenti inseriti.`}</strong> Sono nella coda «Da esaminare»: non sono ancora visibili al pubblico finché non li approvi e pubblichi.
+    <strong>{saved.created === 1 ? "Evento inserito." : `${saved.created} eventi inseriti.`}</strong> Sono nella coda «Da esaminare»: non sono ancora visibili al pubblico finché non li approvi e pubblichi.
     {saved.skipped > 0 && <> {saved.skipped} {saved.skipped === 1 ? "riga non è stata importata" : "righe non sono state importate"} (errori o esclusi da te).</>}
     <div className="admin-events__actions">
       {saved.createdRows.length === 1
         ? <Link className="admin-primary" href={`/admin/eventi/${saved.createdRows[0].id}`}>Controlla e pubblica →</Link>
-        : <Link className="admin-primary" href="/admin/eventi?origine=manuale#pending-events">Vai agli appuntamenti da pubblicare →</Link>}
-      <button type="button" className="admin-secondary" onClick={reset}>Inserisci un altro appuntamento</button>
+        : <Link className="admin-primary" href="/admin/eventi?origine=manuale#pending-events">Vai agli eventi da pubblicare →</Link>}
+      <button type="button" className="admin-secondary" onClick={reset}>Inserisci un altro evento</button>
     </div>
   </div>;
 }
@@ -93,9 +93,9 @@ function SingleEvent() {
   if (saved) return <SavedNotice saved={saved} reset={() => { setSaved(null); setPreview(null); setValues(EMPTY); setMultiDay(false); }}/>;
   const needsFix = preview && !preview.rows[0]?.ok;
   return <form onSubmit={submit} noValidate>
-    <p className="admin-events__hint">I campi con <span className="admin-form__required">*</span> sono obbligatori. Se non conosci l&apos;orario lascialo vuoto: l&apos;appuntamento sarà mostrato con la sola data.</p>
+    <p className="admin-events__hint">I campi con <span className="admin-form__required">*</span> sono obbligatori. Se non conosci l&apos;orario lascialo vuoto: l&apos;evento sarà mostrato con la sola data.</p>
     <div className="admin-form">
-      <label className="admin-form__wide">Titolo dell&apos;appuntamento <span className="admin-form__required">*</span>
+      <label className="admin-form__wide">Titolo dell&apos;evento <span className="admin-form__required">*</span>
         <input value={values.titolo} onChange={set("titolo")} required maxLength={300} placeholder="Es. Concerto di Natale del coro polifonico" aria-invalid={needsFix && !values.titolo ? true : undefined}/>
       </label>
       <label>Data <span className="admin-form__required">*</span><input type="date" value={values.data_inizio} onChange={set("data_inizio")} required/></label>
@@ -161,7 +161,7 @@ function CsvImport() {
     <ol className="admin-steps" aria-label="Passaggi dell'importazione">
       <li aria-current={step === 1 ? "step" : undefined}>Scarica il modello, compilalo con Excel o Fogli Google e salvalo come CSV.</li>
       <li aria-current={step === 2 ? "step" : undefined}>Carica il file: BIMARIS controlla ogni riga e segnala errori e doppioni.</li>
-      <li aria-current={step === 3 ? "step" : undefined}>Conferma: gli appuntamenti validi entrano in «Da esaminare».</li>
+      <li aria-current={step === 3 ? "step" : undefined}>Conferma: gli eventi validi entrano in «Da esaminare».</li>
     </ol>
     {saved ? <SavedNotice saved={saved} reset={reset}/> : <>
       <div className="admin-events__actions" style={{ marginTop: 0 }}>
@@ -171,7 +171,7 @@ function CsvImport() {
           <input ref={fileRef} type="file" accept=".csv,text/csv" onChange={e => choose(e.target.files?.[0])} style={{ position: "absolute", opacity: 0, width: 1, height: 1 }}/>
         </label>
       </div>
-      <p className="admin-events__hint" style={{ marginTop: 12 }}>Colonne obbligatorie: <strong>titolo</strong> e <strong>data_inizio</strong> (GG/MM/AAAA). Facoltative: ora_inizio, data_fine, ora_fine, luogo, comune, organizzatore, prezzo, link, descrizione. Massimo 300 appuntamenti per file.</p>
+      <p className="admin-events__hint" style={{ marginTop: 12 }}>Colonne obbligatorie: <strong>titolo</strong> e <strong>data_inizio</strong> (GG/MM/AAAA). Facoltative: ora_inizio, data_fine, ora_fine, luogo, comune, organizzatore, prezzo, link, descrizione. Massimo 300 eventi per file.</p>
       {busy && <p className="admin-alert admin-alert--warn" role="status">Controllo del file in corso…</p>}
       {error && <p className="admin-alert admin-alert--error" role="alert">{error}</p>}
       {preview && <>
@@ -183,7 +183,7 @@ function CsvImport() {
         <PreviewList preview={preview} skip={skip} toggle={i => setSkip(s => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n; })}/>
         <div className="admin-events__actions">
           <button className="admin-primary" type="button" disabled={busy || selected === 0} onClick={importRows}>
-            {selected === 0 ? "Nessun appuntamento selezionato" : `Importa ${selected} ${selected === 1 ? "appuntamento" : "appuntamenti"}`}
+            {selected === 0 ? "Nessun evento selezionato" : `Importa ${selected} ${selected === 1 ? "evento" : "eventi"}`}
           </button>
           <button className="admin-secondary" type="button" onClick={reset}>Annulla</button>
         </div>
@@ -196,8 +196,8 @@ export default function ManualEventsForm() {
   const [tab, setTab] = useState<"single" | "csv">("single");
   return <>
     <div className="admin-tabs" role="tablist" aria-label="Modalità di inserimento">
-      <button type="button" role="tab" aria-selected={tab === "single"} onClick={() => setTab("single")}>Un appuntamento</button>
-      <button type="button" role="tab" aria-selected={tab === "csv"} onClick={() => setTab("csv")}>Più appuntamenti da file</button>
+      <button type="button" role="tab" aria-selected={tab === "single"} onClick={() => setTab("single")}>Un evento</button>
+      <button type="button" role="tab" aria-selected={tab === "csv"} onClick={() => setTab("csv")}>Più eventi da file</button>
     </div>
     <div role="tabpanel">{tab === "single" ? <SingleEvent/> : <CsvImport/>}</div>
   </>;

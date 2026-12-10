@@ -45,18 +45,18 @@ export default async function AdminPage() {
     { count: pendingApps, singular: "candidatura", plural: "candidature" },
     { count: pendingProfileRevs, singular: "modifica al profilo", plural: "modifiche ai profili" },
     { count: pendingExperiences + pendingRevs, singular: "esperienza", plural: "esperienze" },
-    { count: pendingEvents, singular: "appuntamento", plural: "appuntamenti" },
+    { count: pendingEvents, singular: "evento", plural: "eventi" },
   ].filter(item => item.count > 0).map(item => `${item.count} ${item.count === 1 ? item.singular : item.plural}`).join(" · ");
   const workItems = [
     {href:"/admin/contenuti",label:"Contenuti da esaminare",description:reviewBreakdown || "Nessuna pratica in attesa",value:pendingApps+pendingOperatorArea+pendingEvents},
-    {href:"/admin/eventi#pending-events",label:"Appuntamenti da esaminare",description:pendingEvents>0?"Trovati dal MAI, inseriti a mano o proposti dagli operatori":"Nessun appuntamento in attesa · puoi inserirne uno tu",value:pendingEvents},
-    {href:"/admin/eventi/nuovo",label:"Inserisci appuntamenti",description:"Un appuntamento con il modulo guidato o molti insieme da un file CSV",value:null as number|null},
-    {href:"/admin/attivita?view=ready",label:"Contenuti pronti da pubblicare",description:readyToPublish>0?`${experiencesToPublish} esperienze · ${eventsToPublish} appuntamenti · ${editorialToPublish} editoriali`:"Nessun contenuto pronto",value:readyToPublish},
+    {href:"/admin/eventi#pending-events",label:"Eventi da esaminare",description:pendingEvents>0?"Trovati dal MAI, inseriti a mano o proposti dagli operatori":"Nessun evento in attesa · puoi inserirne uno tu",value:pendingEvents},
+    {href:"/admin/eventi/nuovo",label:"Inserisci eventi",description:"Un evento con il modulo guidato o molti insieme da un file CSV",value:null as number|null},
+    {href:"/admin/attivita?view=ready",label:"Contenuti pronti da pubblicare",description:readyToPublish>0?`${experiencesToPublish} esperienze · ${eventsToPublish} eventi · ${editorialToPublish} editoriali`:"Nessun contenuto pronto",value:readyToPublish},
   ];
   const statusItems = [
     { href: "/admin/operatori", label: "Operatori online", value: onlineOperators },
     { href: "/admin/attivita?tipo=esperienze", label: "Esperienze online", value: onlineExperiences },
-    { href: "/admin/attivita?view=acquisiti", label: "Appuntamenti acquisiti", value: acquiredAppointments },
+    { href: "/admin/attivita?view=acquisiti", label: "Eventi acquisiti", value: acquiredAppointments },
   ];
 
   return <div className="admin-dashboard">

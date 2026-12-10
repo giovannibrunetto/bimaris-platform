@@ -52,24 +52,24 @@ export default async function ActivitiesRegister({searchParams}:{searchParams:Pr
   const readyTotal=readyExperiences.length+countReadyAppointments+readyEditorial.length;
   return <div className="admin-events">
     <AdminSectionHeader
-      title={readyOnly?"Contenuti pronti da pubblicare":"Esperienze e appuntamenti"}
-      description={readyOnly?"Consulta esperienze approvate, appuntamenti verificati e modifiche editoriali salvate. Apri la scheda per confermare la pubblicazione.":"Consulta le attività nel registro. Le proposte e le modifiche in attesa si trovano in Da esaminare."}
+      title={readyOnly?"Contenuti pronti da pubblicare":"Esperienze ed eventi"}
+      description={readyOnly?"Consulta esperienze approvate, eventi verificati e modifiche editoriali salvate. Apri la scheda per confermare la pubblicazione.":"Consulta le attività nel registro. Le proposte e le modifiche in attesa si trovano in Da esaminare."}
       actions={readyOnly?undefined:<><Link href="/admin/esperienze/nuova" className="admin-section-heading__primary">+ Crea esperienza</Link><Link href={acquiredOnly ? "/admin/contenuti?categoria=appuntamenti" : "/admin/contenuti"}>Da esaminare →</Link></>}
     />
     <section className="admin-events__body"><div className="admin-events__container">
       {readyOnly?<div className="admin-events__register-stats" aria-label="Contenuti in attesa di pubblicazione">
         <div><strong>{readyExperiences.length}</strong><span>Esperienze</span><small>Approvate · da pubblicare</small></div>
-        <div><strong>{countReadyAppointments}</strong><span>Appuntamenti</span><small>Verificati · da pubblicare</small></div>
+        <div><strong>{countReadyAppointments}</strong><span>Eventi</span><small>Verificati · da pubblicare</small></div>
         <div><strong>{readyEditorial.length}</strong><span>Archivio editoriale</span><small>Modifiche salvate · da pubblicare</small></div>
       </div>:<div className="admin-events__register-stats" aria-label="Riepilogo registro">
         <div><strong>{registryExperiences.length}</strong><span>Esperienze nel registro</span><small>{countOnlineExperiences} online</small></div>
-        <div><strong>{acquiredOnly ? allAppointments.length : registryAppointments.length}</strong><span>Appuntamenti acquisiti</span><small>{countPublishedAppointments} pubblicati</small></div>
-        <div><strong>{readyTotal}</strong><span>Contenuti pronti da pubblicare</span><small>{readyExperiences.length} esperienze · {countReadyAppointments} appuntamenti · {readyEditorial.length} editoriali</small></div>
+        <div><strong>{acquiredOnly ? allAppointments.length : registryAppointments.length}</strong><span>Eventi acquisiti</span><small>{countPublishedAppointments} pubblicati</small></div>
+        <div><strong>{readyTotal}</strong><span>Contenuti pronti da pubblicare</span><small>{readyExperiences.length} esperienze · {countReadyAppointments} eventi · {readyEditorial.length} editoriali</small></div>
       </div>}
       {!readyOnly&&<nav className="admin-events__filters" aria-label="Filtra il registro">
         <Link href="/admin/attivita" aria-current={!readyOnly&&selected==="tutti"?"page":undefined}>Tutti</Link>
         <Link href="/admin/attivita?tipo=esperienze" aria-current={!readyOnly&&selected==="esperienze"?"page":undefined}>Esperienze</Link>
-        <Link href={acquiredOnly ? "/admin/attivita?view=acquisiti" : "/admin/attivita?tipo=appuntamenti"} aria-current={!readyOnly&&selected==="appuntamenti"?"page":undefined}>{acquiredOnly ? "Tutti gli appuntamenti acquisiti" : "Appuntamenti"}</Link>
+        <Link href={acquiredOnly ? "/admin/attivita?view=acquisiti" : "/admin/attivita?tipo=appuntamenti"} aria-current={!readyOnly&&selected==="appuntamenti"?"page":undefined}>{acquiredOnly ? "Tutti gli eventi acquisiti" : "Eventi"}</Link>
         <Link href="/admin/attivita?view=ready" aria-current={readyOnly?"page":undefined}>Da pubblicare ({readyTotal})</Link>
       </nav>}
       {readyOnly&&<p className="admin-events__hint">{readyTotal} contenuti in attesa di pubblicazione</p>}
@@ -90,16 +90,16 @@ export default async function ActivitiesRegister({searchParams}:{searchParams:Pr
         })}{experiences.length===0&&<div className="admin-events__empty">Nessuna esperienza nel registro.</div>}</div>
       </section>}
       {(readyOnly||selected!=="esperienze")&&<section className="admin-events__queue-group" aria-labelledby="registry-appointments">
-        <div className="admin-events__queue-heading"><h2 id="registry-appointments">{readyOnly?"Appuntamenti":"Appuntamenti acquisiti"} <small>{appointments.length}</small></h2>{readyOnly&&<BulkPublishButton category="appointments" items={appointments.map(x=>({id:x.id,title:x.title}))}/>}</div>
+        <div className="admin-events__queue-heading"><h2 id="registry-appointments">{readyOnly?"Eventi":"Eventi acquisiti"} <small>{appointments.length}</small></h2>{readyOnly&&<BulkPublishButton category="appointments" items={appointments.map(x=>({id:x.id,title:x.title}))}/>}</div>
         <div className="admin-events__list">{appointments.map(item=><article className="admin-events__card admin-events__card--compact" key={item.id}>
           <div className="admin-events__card-main"><span className="admin-events__eyebrow">{item.published?"Pubblicato":item.verification_status==="pending"?"Da verificare":item.verification_status==="rejected"?"Scartato":"Verificato · non pubblicato"} · {item.source_type?.trim()||"Origine non indicata"}</span>
             <h3>{item.title}</h3><p className="admin-events__date">{dateLabel(item.starts_at)}</p>
             {!item.published && item.verification_status === "pending" && <Link className="text-link" href="/admin/contenuti?categoria=appuntamenti">Vai alla coda di verifica →</Link>}
           </div>
           {(item.verification_status !== "pending" || item.published) && <Link className="admin-events__examine" href={`/admin/eventi/${item.id}${!item.published && item.verification_status === "verified" ? "#admin-event-decision" : ""}`}>
-            {!item.published && item.verification_status === "verified" ? "Vai alla pubblicazione" : "Vedi appuntamento"} →
+            {!item.published && item.verification_status === "verified" ? "Vai alla pubblicazione" : "Vedi evento"} →
           </Link>}
-        </article>)}{appointments.length===0&&<div className="admin-events__empty">Nessun appuntamento per questo filtro.</div>}</div>
+        </article>)}{appointments.length===0&&<div className="admin-events__empty">Nessun evento per questo filtro.</div>}</div>
       </section>}
       {readyOnly&&<section className="admin-events__queue-group" aria-labelledby="registry-editorial">
         <div className="admin-events__queue-heading"><h2 id="registry-editorial">Archivio editoriale <small>{readyEditorial.length}</small></h2><BulkPublishButton category="editorial" items={readyEditorial.map(x=>({id:x.id,title:x.title,version:x.version}))}/></div>
@@ -108,7 +108,7 @@ export default async function ActivitiesRegister({searchParams}:{searchParams:Pr
           <Link className="admin-events__examine" href={item.href}>Vai alla pubblicazione →</Link>
         </article>)}{!readyEditorial.length&&<div className="admin-events__empty">Nessuna modifica editoriale in attesa di pubblicazione.</div>}</div>
       </section>}
-      <p className="admin-events__hint">{readyOnly?"Le pubblicazioni restano distinte nei rispettivi archivi. Nessun contenuto viene pubblicato automaticamente.":"Registro di consultazione: esperienze e appuntamenti restano salvati nei rispettivi archivi."}</p>
+      <p className="admin-events__hint">{readyOnly?"Le pubblicazioni restano distinte nei rispettivi archivi. Nessun contenuto viene pubblicato automaticamente.":"Registro di consultazione: esperienze ed eventi restano salvati nei rispettivi archivi."}</p>
     </div></section>
   </div>;
 }

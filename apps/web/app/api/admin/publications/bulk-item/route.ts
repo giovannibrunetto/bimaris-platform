@@ -44,7 +44,7 @@ export async function POST(request:NextRequest){
   }else if(category==="appointments"){
    const {data,error}=await db.from("events").select("published,verification_status").eq("id",id).maybeSingle();
    if(error)return reply(false,"Verifica dello stato non riuscita.",503);
-   if(!data||!isReadyAppointment(data))return reply(false,"Appuntamento non più pronto.");
+   if(!data||!isReadyAppointment(data))return reply(false,"Evento non più pronto.");
    response=await appointmentPost(single("/api/admin/events/"+id+"/status",{action:"publish"}),{params:Promise.resolve({id})});
   }else{
    if(!Number.isSafeInteger(version)||version<0)return reply(false,"Versione mancante o non valida.",400);

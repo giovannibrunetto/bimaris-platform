@@ -34,7 +34,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     ...villages.map((item): SearchItem => ({ title: item.name, description: item.excerpt, imageUrl: item.imageUrl, imageAlt: item.imageAlt, keywords: `borgo ${item.territory?.name ?? ""} ${item.address ?? ""}`, href: `/borghi/${item.slug}`, kind: "Luoghi", interestKeys: ["borghi"] })),
     ...stories.map((item): SearchItem => ({ title: item.title, description: item.excerpt, imageUrl: item.imageUrl, imageAlt: item.imageAlt, keywords: item.places.map(place => place.name).join(" "), href: `/storie-miti-leggende/${item.slug}`, kind: "Storie", interestKeys: ["miti-leggende"] })),
     ...experiences.map((item): SearchItem => ({ title: item.name, description: item.excerpt, keywords: `${item.categoryName} ${item.meetingPoint ?? ""}`, href: `/esperienze/${item.slug}`, kind: "Esperienze", interestKeys: ["esperienze", ({ degustazioni: "sapori", mare: "mare", avventura: "avventura", "trekking-natura": "natura-trekking" } as Record<string, string>)[item.category] ?? "esperienze"] })),
-    ...appointments.map((item): SearchItem => ({ title: item.title, location: item.location, keywords: appointmentSearchKeywords(item.title, item.location), href: `/eventi/${item.id}`, startsAt: item.startsAt, endsAt: item.endsAt, kind: "Appuntamenti" })),
+    ...appointments.map((item): SearchItem => ({ title: item.title, location: item.location, keywords: appointmentSearchKeywords(item.title, item.location), href: `/eventi/${item.id}`, startsAt: item.startsAt, endsAt: item.endsAt, kind: "Eventi" })),
   ];
   const userClient = query ? await createUserServerClient() : null;
   const claims = await userClient?.auth.getClaims().catch(() => null);
@@ -68,7 +68,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             <ul>{group.entries.map(({ item, dateUnconfirmed }) => {
               const experience = experienceByHref.get(item.href);
               const availabilityNote = !dateUnconfirmed || item.kind === "Storie" ? undefined
-                : item.kind === "Appuntamenti" ? "Si svolge in più date: verifica il calendario." : "Disponibilità per il giorno richiesto da verificare.";
+                : item.kind === "Eventi" ? "Si svolge in più date: verifica il calendario." : "Disponibilità per il giorno richiesto da verificare.";
               return <li key={`${item.href}:${item.title}:${item.startsAt ?? ""}`}>
                 {experience ? <ExperienceCard experience={experience} availabilityNote={availabilityNote} /> : (
                   <article className="card culture-card card-hit-area">

@@ -1,9 +1,9 @@
 /**
- * Appuntamenti inseriti a mano dall'amministratore (modulo singolo o file CSV).
+ * Eventi inseriti a mano dall'amministratore (modulo singolo o file CSV).
  * Funzioni pure, condivise dalla route e dai test: validazione con messaggi in italiano,
  * lettura CSV (separatore «;» di Excel italiano oppure «,»), possibili doppioni.
- * Gli appuntamenti validi entrano come events(pending, non pubblicati): seguono la stessa
- * revisione «Da esaminare» degli appuntamenti MAI.
+ * Gli eventi validi entrano come events(pending, non pubblicati): seguono la stessa
+ * revisione «Da esaminare» degli eventi MAI.
  */
 import { romeLocalToIso } from "./rome-time.ts";
 import { safeHttpUrl } from "./safe-url.ts";
@@ -115,7 +115,7 @@ export function validateManualEvent(raw: ManualEventRaw, today: string): ManualR
   let starts: string | null = null, ends: string | null = null;
   if (startDay && (!raw.ora_inizio?.trim() || startTime)) {
     starts = romeLocalToIso(`${startDay}T${startTime ?? "00:00"}`);
-    if (startDay < today) errors.push("La data di inizio è già passata: inserisci solo appuntamenti futuri o di oggi.");
+    if (startDay < today) errors.push("La data di inizio è già passata: inserisci solo eventi futuri o di oggi.");
   }
   if (starts && (endDay || endTime) && (!raw.data_fine?.trim() || endDay) && (!raw.ora_fine?.trim() || endTime)) {
     const day = endDay ?? startDay!;
@@ -172,14 +172,14 @@ export function readManualEventsCsv(text: string): CsvReadResult {
   if (!text.trim()) return { ok: false, error: "Il file è vuoto." };
   if (text.length > 1_000_000) return { ok: false, error: "Il file è troppo grande (massimo 1 MB): dividilo in più file." };
   const table = parseCsv(text);
-  if (table.length < 2) return { ok: false, error: "Il file contiene solo l'intestazione: aggiungi almeno un appuntamento sotto la prima riga." };
+  if (table.length < 2) return { ok: false, error: "Il file contiene solo l'intestazione: aggiungi almeno un evento sotto la prima riga." };
   const header = table[0].map(h => HEADER_ALIASES[fold(h)] ?? null);
   if (!header.includes("titolo") || !header.includes("data_inizio")) {
     return { ok: false, error: "Nella prima riga servono almeno le colonne «titolo» e «data_inizio». Scarica il modello per vedere l'intestazione corretta." };
   }
   const ignoredColumns = table[0].filter((_, i) => !header[i]).map(h => h.trim()).filter(Boolean);
   const body = table.slice(1);
-  if (body.length > MANUAL_EVENTS_MAX_ROWS) return { ok: false, error: `Il file contiene ${body.length} appuntamenti: il massimo per volta è ${MANUAL_EVENTS_MAX_ROWS}. Dividilo in più file.` };
+  if (body.length > MANUAL_EVENTS_MAX_ROWS) return { ok: false, error: `Il file contiene ${body.length} eventi: il massimo per volta è ${MANUAL_EVENTS_MAX_ROWS}. Dividilo in più file.` };
   const rows = body.map(cells => {
     const raw: ManualEventRaw = {};
     header.forEach((field, i) => { if (field && cells[i] !== undefined && raw[field] === undefined) raw[field] = cells[i]; });

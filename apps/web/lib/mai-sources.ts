@@ -81,6 +81,6 @@ export function maiHealth(s: { enabled: boolean; authorization_status: string; l
   if (!s.last_run_at) return { tone: "warn" as const, text: "Attiva, ma non è ancora stata letta." };
   if (now - Date.parse(s.last_run_at) > s.frequency_hours * 2 * 3600_000) return { tone: "warn" as const, text: "In ritardo: l'ultima lettura è più vecchia del doppio della frequenza prevista." };
   if (s.last_status === "failed") return { tone: "danger" as const, text: "L'ultima lettura è fallita: guarda l'errore qui sotto." };
-  if (s.last_status === "completed_with_warnings") return { tone: "warn" as const, text: "Funziona, ma alcuni appuntamenti sono stati scartati perché incompleti." };
+  if (s.last_status === "completed_with_warnings") return { tone: "warn" as const, text: "Funziona, ma alcuni eventi sono stati scartati perché incompleti." };
   return { tone: "ok" as const, text: "Funziona regolarmente." };
 }
