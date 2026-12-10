@@ -12,6 +12,11 @@ function slugify(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 120);
 }
 
+function isSlugTaken(error: { code?: string; message?: string; details?: string } | null) {
+  if (!error || error.code !== "23505") return false;
+  return `${error.message ?? ""} ${error.details ?? ""}`.includes("slug");
+}
+
 function back(request: NextRequest, state: string) {
   return NextResponse.redirect(new URL(`/admin/candidature?state=${encodeURIComponent(state)}`, request.url), 303);
 }
@@ -141,8 +146,14 @@ export async function POST(request: NextRequest) {
     if ((action === "accept" || action === "accept_publish") && applicationId) {
       const slug = slugify(requestedSlug || businessName);
       if (!slug) return back(request, "invalid-slug");
-      const { data: acceptedOperatorId, error } = await supabase.rpc("accept_operator_application", { p_application_id: applicationId, p_slug: slug, p_why_selected: notes, p_publish: action === "accept_publish" });
-      if (error) throw error;
+      // If the address is already taken by another operator, try slug-2, slug-3, ... instead of failing.
+      let acceptedOperatorId: unknown = null;
+      for (let attempt = 1; ; attempt += 1) {
+        const candidate = attempt === 1 ? slug : `${slug.slice(0, 115)}-${attempt}`;
+        const { data, error } = await supabase.rpc("accept_operator_application", { p_application_id: applicationId, p_slug: candidate, p_why_selected: notes, p_publish: action === "accept_publish" });
+        if (!error) { acceptedOperatorId = data; break; }
+        if (!isSlugTaken(error) || attempt >= 20) throw error;
+      }
       if (typeof acceptedOperatorId !== "string" || !acceptedOperatorId) throw new Error("Missing approved operator id");
       const base = action === "accept_publish" ? "published" : "accepted";
       try {
