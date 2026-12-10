@@ -153,3 +153,4 @@
 .admin-flag--danger{background:#fbe5e1;color:#8f2f24}
 .admin-flag--info{background:#e5eef0;color:#1f4a50}
 @media(max-width:650px){.admin-quick-actions{justify-content:stretch;width:100%}.admin-quick-actions form,.admin-quick-actions button,.admin-quick-actions a{width:100%}}
+.admin-events__publish-all{display:inline-flex;align-items:center;min-height:44px;border-radius:9px;padding:10px 16px;font-weight:800;text-decoration:none}

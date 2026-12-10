@@ -133,6 +133,7 @@ export default async function ContentReview({ searchParams }: { searchParams: Pr
       </section>}
       {selected.key === "appuntamenti" && <section className="review-queue__panel" aria-label={selected.label}>
         <div className="review-queue__content">
+        {appointments.length > 0 && <p className="admin-events__actions"><Link className="admin-events__approve admin-events__publish-all" href="/admin/eventi?pubblica=conferma#pending-events">Pubblica tutti…</Link></p>}
         <div className="admin-events__list">
           {appointments.map(item=><article className="admin-events__card admin-events__card--compact" key={item.id}>
           <div className="admin-events__card-main"><span className="admin-events__eyebrow">Evento · {item.source_type?.trim() || "Origine non indicata"}</span><h3>{item.title}</h3><p className="admin-events__date">{dated(item.starts_at)}</p><p>Verifica data, luogo e fonte prima di confermare l’evento.</p></div>

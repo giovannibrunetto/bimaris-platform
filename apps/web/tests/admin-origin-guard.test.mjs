@@ -14,6 +14,7 @@ const guarded = [
   "app/api/admin/operator-revisions/route.ts",
   "app/api/admin/operators/route.ts",
   "app/api/admin/events/[id]/status/route.ts",
+  "app/api/admin/events/publish-all/route.ts",
 ];
 test("admin origin guard fails closed on ambiguous and cross-site requests (source contract)", () => {
   const source = read("lib/admin-request-origin.ts");
