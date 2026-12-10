@@ -141,6 +141,7 @@
   .home-explore { --home-content-gutter: 16px; padding: 24px 0 22px; }
   .home-events { --home-content-gutter: 16px; padding: 18px 0 20px; }
   .home-events-grid { grid-template-columns: 1fr; gap: 10px; }
+  .home-events-heading h2 { font-size: 26px; }
   .home-event-card { padding: 13px 14px; border-radius: 14px; }
   .home-explore-grid { gap: 10px; }
   .home-explore-card { min-height: 132px; padding: 15px 14px 40px; border-radius: 16px; }
