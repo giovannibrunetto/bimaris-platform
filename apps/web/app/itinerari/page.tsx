@@ -27,7 +27,7 @@ export default async function ItinerariesPage() {
         </div>
 
         <div className="cards" style={{ marginBottom: 34 }}>
-          <article className="card card-hit-area"><div className="card-body"><div className="eyebrow">Già disponibili</div><h3>Percorsi storici</h3><p>Scegli un'epoca e percorri Messina attraverso i monumenti già selezionati e ordinati da BIMARIS.</p><Link className="text-link card-primary-link" href="/mappa/epoche">Esplora i percorsi storici →</Link></div></article>
+          <article className="card card-hit-area"><div className="card-body"><div className="eyebrow">Già disponibili</div><h3>Percorsi storici</h3><p>Scegli un'epoca e percorri Messina attraverso i monumenti già selezionati e ordinati da BIMARIS.</p><Link className="text-link card-primary-link" href="/mappa">Esplora i percorsi storici →</Link></div></article>
           <article className="card card-hit-area"><div className="card-body"><div className="eyebrow">Percorso personale</div><h3>Crea il tuo itinerario</h3><p>Usa BIMARIS Map per combinare liberamente monumenti, storie, borghi, esperienze e operatori.</p><Link className="text-link card-primary-link" href="/mappa">Apri BIMARIS Map →</Link></div></article>
         </div>
 
@@ -41,7 +41,7 @@ export default async function ItinerariesPage() {
             ))}
           </div>
         ) : (
-          <div className="detail-panel"><div className="kicker">Itinerari esperienziali</div><h3>I primi itinerari esperienziali BIMARIS sono in preparazione.</h3><p>Nel frattempo puoi già esplorare i percorsi storici oppure costruire il tuo itinerario direttamente dalla mappa.</p><div className="actions"><Link className="button" href="/mappa/epoche">Percorsi storici</Link><Link className="button ghost" href="/mappa">Crea il tuo percorso</Link></div></div>
+          <div className="detail-panel"><div className="kicker">Itinerari esperienziali</div><h3>I primi itinerari esperienziali BIMARIS sono in preparazione.</h3><p>Nel frattempo puoi già esplorare i percorsi storici oppure costruire il tuo itinerario direttamente dalla mappa.</p><div className="actions"><Link className="button" href="/mappa">Percorsi storici</Link><Link className="button ghost" href="/mappa">Crea il tuo percorso</Link></div></div>
         )}
       </section>
     </>
