@@ -3,7 +3,7 @@ import SearchForm from "./cerca/SearchForm";
 import { PrelaunchHome } from "@/components/PrelaunchHome";
 import { isPrelaunchEnabled } from "@/lib/prelaunch-mode";
 import { getPublishedAppointments, type PublicAppointment } from "@/data/public-appointments";
-import { applyEventFilter, cardWhen, dayHeadingLabel, isLongRunning, listingDay, shortPlace } from "@/lib/public-events";
+import { applyEventFilter, cardWhen, dayHeadingLabel, isLongRunning, listingDay, shortPlace, weekendDays } from "@/lib/public-events";
 import "./home-journey-v2.css";
 import "./home-dual-entry.css";
 
@@ -19,7 +19,11 @@ const HOME_EVENTS = 4;
 
 async function homeEvents(now: Date): Promise<{ title: string; events: PublicAppointment[] }> {
   const upcoming = (await getPublishedAppointments()).filter(event => !isLongRunning(event));
-  const weekend = applyEventFilter(upcoming, "weekend", now);
+  // Prima gli eventi che cominciano proprio nel weekend; le feste già in corso da giorni solo dopo.
+  const days = weekendDays(now);
+  const startsInWeekend = (event: PublicAppointment) => days.includes(event.firstDay);
+  const weekend = applyEventFilter(upcoming, "weekend", now)
+    .sort((a, b) => Number(startsInWeekend(b)) - Number(startsInWeekend(a)));
   if (weekend.length > 0) return { title: "Questo fine settimana", events: weekend.slice(0, HOME_EVENTS) };
   return { title: "I prossimi eventi", events: upcoming.slice(0, HOME_EVENTS) };
 }
