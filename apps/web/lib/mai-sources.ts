@@ -31,6 +31,37 @@ export function validMaiUrl(value: string): string | null {
   return u.href;
 }
 
+/**
+ * «Aggiungi un sito»: the administrator types only the address. «www.esempio.it/eventi» and
+ * «http://…» become https (the MAI reads only over HTTPS); a fragment is dropped.
+ */
+export function normalizeSiteAddress(raw: string): string | null {
+  let v = raw.trim();
+  if (!v || v.length > 500 || /\s/.test(v)) return null;
+  if (/^http:\/\//i.test(v)) v = "https://" + v.slice(7);
+  else if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = "https://" + v.replace(/^\/+/, "");
+  try { const u = new URL(v); u.hash = ""; v = u.href; } catch { return null; }
+  return validMaiUrl(v);
+}
+
+/** Public, routable IPv4 only: the MAI never reads internal, local or reserved networks. */
+export function isPublicIPv4(ip: string): boolean {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip);
+  if (!m) return false;
+  const [a, b, c] = m.slice(1, 4).map(Number);
+  if (m.slice(1).some(x => Number(x) > 255)) return false;
+  if (a === 0 || a === 10 || a === 127 || a >= 224) return false;           // this net, private, loopback, multicast/reserved
+  if (a === 100 && b >= 64 && b <= 127) return false;                        // carrier-grade NAT
+  if (a === 169 && b === 254) return false;                                  // link-local, cloud metadata
+  if (a === 172 && b >= 16 && b <= 31) return false;
+  if (a === 192 && b === 168) return false;
+  if (a === 192 && b === 0 && (c === 0 || c === 2)) return false;            // IETF, TEST-NET-1
+  if (a === 198 && (b === 18 || b === 19)) return false;                     // benchmarking
+  if (a === 198 && b === 51 && c === 100) return false;                      // TEST-NET-2
+  if (a === 203 && b === 0 && c === 113) return false;                       // TEST-NET-3
+  return true;
+}
+
 export function newMaiSourceId(url: string): string {
   const host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
   return ("ADMIN:" + host).slice(0, 80);
@@ -75,8 +106,10 @@ export const maiRequestStatusLabel: Record<string, string> = { queued: "in attes
 export const maiLastStatusLabel: Record<string, string> = { completed: "riuscita", completed_with_warnings: "riuscita con avvisi", failed: "fallita" };
 
 /** One plain-language health line for the administrator. */
-export function maiHealth(s: { enabled: boolean; authorization_status: string; last_run_at: string | null; last_status: string | null; frequency_hours: number }, now = Date.now()) {
+export function maiHealth(s: { enabled: boolean; authorization_status: string; origin?: string; qualification_status?: string; last_error?: string | null; last_run_at: string | null; last_status: string | null; frequency_hours: number }, now = Date.now()) {
   if (s.authorization_status === "blocked_external") return { tone: "danger" as const, text: "Bloccata da un impedimento esterno (es. accesso negato dal sito)." };
+  if (s.enabled && s.origin === "admin" && s.qualification_status === "not_qualified" && !s.last_error)
+    return { tone: "warn" as const, text: s.last_run_at ? "In prova: letta, ma non ha ancora dato eventi." : "In prova: sarà letta alla prossima lettura (ogni notte) o subito con «Leggi ora»." };
   if (!s.enabled) return { tone: "info" as const, text: s.authorization_status === "authorized" ? "Autorizzata ma non attiva: attivala per includerla nelle acquisizioni." : "Non attiva: per attivarla serve prima l'autorizzazione." };
   if (!s.last_run_at) return { tone: "warn" as const, text: "Attiva, ma non è ancora stata letta." };
   if (now - Date.parse(s.last_run_at) > s.frequency_hours * 2 * 3600_000) return { tone: "warn" as const, text: "In ritardo: l'ultima lettura è più vecchia del doppio della frequenza prevista." };

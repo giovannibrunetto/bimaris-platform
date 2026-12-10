@@ -18,11 +18,13 @@ const notices: Record<string, [string, "ok" | "warn" | "error"]> = {
   enabled: ["Fonte attivata: sarà letta alla prossima acquisizione pianificata.", "ok"],
   disabled: ["Fonte disattivata: il MAI non la leggerà più finché non la riattivi.", "ok"],
   enable_refused: ["Non è possibile attivarla: prima imposta l'autorizzazione su «Autorizzata» e salva.", "error"],
+  site_started: ["Sito aggiunto e lettura avviata: in pochi minuti trovi qui l'esito, e gli eventi trovati in «Da esaminare». Nulla viene pubblicato da solo.", "ok"],
+  site_added: ["Sito aggiunto. Sarà letto nella prossima lettura notturna (avvio immediato non disponibile ora). Gli eventi trovati andranno in «Da esaminare».", "ok"],
   started: ["Lettura avviata: i nuovi eventi compariranno in «Da esaminare» entro pochi minuti.", "ok"],
-  queued: ["Richiesta registrata: sarà eseguita alla prossima lettura automatica (ogni giorno alle 05:23). Per l'avvio immediato va configurato il collegamento con GitHub.", "warn"],
+  queued: ["Richiesta registrata: sarà eseguita alla prossima lettura automatica. Per l'avvio immediato va configurato il collegamento con GitHub.", "warn"],
   already_queued: ["C'è già una richiesta in attesa per questa fonte: non serve ripeterla.", "warn"],
   run_refused: ["Lettura non possibile: la fonte deve essere autorizzata e attiva.", "error"],
-  run_web_scheduled: ["Le fonti web si leggono solo nelle acquisizioni settimanali autorizzate (lunedì mattina): non è possibile avviarne una straordinaria da qui.", "warn"],
+  run_web_scheduled: ["Le fonti del Registro Master si leggono ogni notte nelle acquisizioni autorizzate: non è possibile avviarne una straordinaria da qui.", "warn"],
   invalid: ["Dati non validi: controlla i campi evidenziati.", "error"],
   error: ["Operazione non riuscita. Riprova tra poco.", "error"],
 };
@@ -48,7 +50,7 @@ export default async function MaiSourceDetail({ params, searchParams }: { params
   if (!s) notFound();
   const href = encodeURIComponent(id);
   const registry = s.origin === "registry_master";
-  const channel = maiRunChannel(id);
+  const channel = maiRunChannel(id, s.origin);
   const health = maiHealth(s);
   const notice = status ? notices[status] : null;
   const openRequest = (manual ?? []).find(m => m.status === "queued" || m.status === "taken");
@@ -79,14 +81,16 @@ export default async function MaiSourceDetail({ params, searchParams }: { params
             <input type="hidden" name="action" value="toggle"/><input type="hidden" name="enabled" value={s.enabled ? "false" : "true"}/>
             <button type="submit" className={s.enabled ? "admin-events__reject" : "admin-events__approve"}>{s.enabled ? "Disattiva fonte" : "Attiva fonte"}</button>
           </form>
-          {channel === "instagram" && runnable && <form method="post" action={`/api/admin/mai/sources/${href}/run`}>
+          {channel !== "web" && runnable && <form method="post" action={`/api/admin/mai/sources/${href}/run`}>
             <button type="submit" className="admin-secondary" disabled={!!openRequest}>{openRequest ? "Lettura già richiesta" : "Leggi ora"}</button>
           </form>}
         </div>
         <p className="admin-events__hint" style={{ marginTop: 12 }}>
           {channel === "instagram"
             ? runnable ? "«Leggi ora» legge subito gli ultimi post di questo account; gli eventi trovati arrivano in «Da esaminare»." : "Per leggerla su richiesta la fonte deve essere autorizzata e attiva."
-            : "Le fonti web sono lette ogni lunedì mattina, entro i limiti delle autorizzazioni approvate. Una lettura straordinaria va autorizzata a parte."}
+            : channel === "admin"
+              ? runnable ? "Sito aggiunto dal pannello: il MAI lo legge ogni notte (secondo la frequenza) rispettando robots.txt, al massimo 15 pagine per lettura. «Leggi ora» lo legge subito; gli eventi trovati arrivano in «Da esaminare»." : "Per leggerlo la fonte deve essere autorizzata e attiva."
+              : "Le fonti del Registro Master sono lette ogni notte, entro i limiti delle autorizzazioni firmate. Una lettura straordinaria va autorizzata a parte."}
         </p>
         {(manual ?? []).length > 0 && <p className="admin-events__audit">Richieste di lettura: {(manual ?? []).map(m => `${when(m.requested_at)} ${maiRequestStatusLabel[m.status] ?? m.status}${m.note ? ` (${m.note})` : ""}`).join(" · ")}</p>}
       </article>

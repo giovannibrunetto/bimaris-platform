@@ -24,11 +24,19 @@ const fieldHelp: Record<string, string> = {
   frequency: "La frequenza va da 6 a 720 ore.", enabled_requires_authorization: "Una fonte nuova può essere attivata solo se è «Autorizzata».",
   length: "Uno dei testi è troppo lungo.", family: "Scegli il tipo di pagina dall'elenco.", authorization: "Scegli l'autorizzazione dall'elenco.",
 };
+const siteNotices: Record<string, string> = {
+  invalid: "Indirizzo non valido: scrivi l'indirizzo della pagina con gli eventi, per esempio www.esempio.it/eventi.",
+  no_dns: "Questo sito non risulta raggiungibile: controlla di aver scritto bene l'indirizzo.",
+  private: "Questo indirizzo porta a una rete interna o riservata: il MAI legge solo siti pubblici.",
+  social: "Per Instagram e Facebook non si usa questo campo: gli account Instagram si leggono con il canale dedicato.",
+  duplicate: "Questo sito è già tra le fonti.",
+  error: "Non è stato possibile aggiungere il sito. Riprova tra poco.",
+};
 const when = (v: string | null) => v ? new Intl.DateTimeFormat("it-IT", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Rome" }).format(new Date(v)) : "Mai";
 
-export default async function MaiSourcesPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; stato?: string; field?: string }> }) {
+export default async function MaiSourcesPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; stato?: string; field?: string; sito?: string; id?: string }> }) {
   if (!(await isAuthorizedAdmin())) redirect("/admin/login");
-  const { status, q, stato, field } = await searchParams;
+  const { status, q, stato, field, sito, id: siteId } = await searchParams;
   const db = createServiceClient();
   if (!db) throw new Error("Supabase non configurato");
   let query = db.from("mai_sources").select("source_id,name,url,host,category,territory,family,enabled,authorization_status,qualification_status,frequency_hours,origin,last_run_at,last_success_at,last_status,last_error").order("enabled", { ascending: false }).order("name");
@@ -56,6 +64,15 @@ export default async function MaiSourcesPage({ searchParams }: { searchParams: P
     />
     <section className="admin-events__body"><div className="admin-events__container">
       {status && notices[status] && <p role="status" className="admin-events__notice">{notices[status]}{status === "invalid" && field && fieldHelp[field] ? ` ${fieldHelp[field]}` : ""}</p>}
+      <section id="mai-add-site" aria-labelledby="mai-add-site-title" className="admin-events__card" style={{ marginBottom: 24 }}>
+        <h2 id="mai-add-site-title" style={{ marginTop: 0 }}>Aggiungi un sito da leggere</h2>
+        <p>Scrivi solo l&apos;indirizzo della pagina che elenca gli eventi. Il MAI lo legge subito e poi ogni notte, rispettando le regole del sito (robots.txt) e al massimo 15 pagine per lettura. Gli eventi trovati arrivano in «Da esaminare»: nulla viene pubblicato da solo.</p>
+        {sito && siteNotices[sito] && <p role="alert" className="admin-events__notice">{siteNotices[sito]}{sito === "duplicate" && siteId ? <> <Link href={`/admin/fonti-mai/${encodeURIComponent(siteId)}`}>Apri la fonte</Link></> : null}</p>}
+        <form method="post" action="/api/admin/mai/sites" className="admin-events__actions">
+          <input name="url" required maxLength={500} inputMode="url" autoComplete="off" placeholder="www.esempio.it/eventi" aria-label="Indirizzo del sito" aria-invalid={sito === "invalid" || sito === "no_dns" || sito === "private" || undefined} style={{ flex: "1 1 280px" }}/>
+          <button type="submit" className="admin-primary">Aggiungi e leggi</button>
+        </form>
+      </section>
       <div className="admin-events__summary">
         <div><span className="admin-events__eyebrow">Stato del motore</span><h2>{all.length} fonti censite</h2></div>
         <strong>{enabled} attive · {withErrors} con errori</strong>
@@ -80,9 +97,9 @@ export default async function MaiSourcesPage({ searchParams }: { searchParams: P
         <h2 id="mai-runs">Ultime letture</h2>
         {(runs ?? []).length === 0 ? <p>Nessuna lettura registrata.</p> : <ul>{(runs ?? []).map((r, i) => <li key={i}>{when(r.started_at)} · <Link href={`/admin/fonti-mai/${encodeURIComponent(r.source_id)}`}>{r.source_id}</Link> · {maiRunStatusLabel[r.status] ?? r.status} · nuovi {r.appointments_new}, aggiornati {r.appointments_updated}{r.error ? ` · errore: ${r.error}` : ""}</li>)}</ul>}
       </section>
-      <section aria-labelledby="mai-new" style={{ marginTop: 32 }}>
-        <h2 id="mai-new">Aggiungi una fonte</h2>
-        <p>Inserisci l&apos;indirizzo della pagina che elenca gli eventi. Non serve modificare il codice. La fonte resta non attiva finché non verifichi le condizioni d&apos;uso del sito e la autorizzi.</p>
+      <details aria-labelledby="mai-new" style={{ marginTop: 32 }} open={status === "invalid"}>
+        <summary id="mai-new" style={{ cursor: "pointer", fontWeight: 800, fontSize: 20, minHeight: 44 }}>Aggiunta avanzata (con tutti i dettagli)</summary>
+        <p>Per registrare una fonte con nome, tipo di pagina e frequenza scelti da te. Resta non attiva finché non la autorizzi e la attivi.</p>
         <form method="post" action="/api/admin/mai/sources" className="admin-form">
           <label>Nome della fonte<input name="name" required minLength={2} maxLength={200} placeholder="Es. Teatro Vittorio Emanuele" aria-invalid={field === "name" || undefined}/></label>
           <label>Indirizzo della pagina eventi<small>deve iniziare con https://</small><input name="url" type="url" required pattern="https://.*" maxLength={500} placeholder="https://www.esempio.it/eventi" aria-invalid={field === "url" || undefined}/></label>
@@ -94,7 +111,7 @@ export default async function MaiSourcesPage({ searchParams }: { searchParams: P
           <label className="admin-form__wide">Note<small>condizioni d&apos;uso, robots.txt, referenti</small><textarea name="notes" maxLength={2000}/></label>
           <div className="admin-form__wide"><button type="submit" className="admin-primary">Inserisci fonte</button></div>
         </form>
-      </section>
+      </details>
     </div></section>
   </div>;
 }
