@@ -5,13 +5,22 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
+// Menu in alto ridotto (10 dicembre 2026): poche voci per chi visita, le sezioni sono in «Esplora» sulla home.
+// «Candida la tua attività» e «Rete BIMARIS» restano nel piè di pagina e nel menu del telefono.
 const primaryLinks = [
+  { href: "/eventi", label: "Eventi" },
+  { href: "/#esplora", label: "Esplora" },
+  { href: "/mappa", label: "Mappa" },
+];
+
+// Menu del telefono: è già chiuso dietro «Menu», quindi tiene tutte le sezioni.
+const mobileSectionLinks = [
   { href: "/eventi", label: "Eventi" },
   { href: "/cultura", label: "Cultura" },
   { href: "/storie-miti-leggende", label: "Messina, tra mito e leggenda" },
   { href: "/borghi", label: "Borghi" },
-  { href: "/rete-bimaris", label: "Rete BIMARIS" },
   { href: "/mappa", label: "Mappa" },
+  { href: "/rete-bimaris", label: "Rete BIMARIS" },
 ];
 
 const utilityLinks = [
@@ -149,21 +158,12 @@ export function Header() {
         ))}
         {accessLinks.map(link=><Link key={link.href} href={link.href} aria-current={isCurrentPath(pathname,link.href)?"page":undefined}>{link.label}</Link>)}
         {adminLink && <Link href={adminLink.href} aria-current={isCurrentPath(pathname,adminLink.href)?"page":undefined}>{adminLink.label}</Link>}
-        {utilityLinks.filter(link=>access!=="both"&&access!=="operator"||link.href!=="/operatori/candidatura").map(link => (
-          <Link
-            href={link.href}
-            key={link.href}
-            aria-current={isCurrentPath(pathname, link.href) ? "page" : undefined}
-          >
-            {link.label}
-          </Link>
-        ))}
       </nav>
 
       <details className="mobile-menu" ref={mobileMenuRef}>
         <summary aria-label="Apri menu di navigazione">Menu</summary>
         <nav className="mobile-nav" aria-label="Navigazione mobile">
-          {primaryLinks.map(link => (
+          {mobileSectionLinks.map(link => (
             <Link
               href={link.href}
               key={link.href}
