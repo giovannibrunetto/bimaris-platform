@@ -1,0 +1,128 @@
+/* Home a doppio ingresso (DS-HOME-UX-EXECUTION-01, 7 dicembre 2026).
+   Colori di marca: verde abissale #032126, oro #CAA86A. Nessun carosello, nessuna animazione automatica. */
+
+/* Ingresso primario: titolo unico sopra la ricerca. */
+.home-discovery-heading h1 { margin-bottom: 6px; }
+.home-discovery-heading p { font-size: clamp(15px, 1.25vw, 18px); }
+
+/* Ingresso secondario */
+.home-explore {
+  --home-content-gutter: 32px;
+  --home-content-max: 1400px;
+  background: #032126;
+  color: #f7f2e9;
+  padding: clamp(28px, 4vw, 56px) 0 clamp(24px, 3vw, 40px);
+  border-top: 1px solid rgba(202, 168, 106, .22);
+}
+.home-explore-inner {
+  width: min(100% - 2 * var(--home-content-gutter), var(--home-content-max));
+  margin: 0 auto;
+}
+.home-explore-heading { margin: 0 0 clamp(16px, 2vw, 26px); }
+.home-explore-heading h2 {
+  margin: 0 0 6px;
+  color: #f7f2e9;
+  font: 400 clamp(28px, 3.2vw, 46px)/1.05 Georgia, serif;
+}
+.home-explore-heading p { margin: 0; color: #e0e7e5; font-size: clamp(15px, 1.15vw, 18px); line-height: 1.45; }
+
+.home-explore-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.home-explore-grid > li { display: flex; min-width: 0; }
+.home-explore-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 168px;
+  padding: 22px 22px 46px;
+  border: 1px solid rgba(202, 168, 106, .45);
+  border-radius: 20px;
+  background: #12363a;
+  color: #f7f2e9;
+  text-decoration: none;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.home-explore-card h3 {
+  margin: 0 0 8px;
+  color: #f7f2e9;
+  font: 400 clamp(24px, 2vw, 32px)/1.05 Georgia, serif;
+}
+.home-explore-card p { margin: 0; color: #d9e2df; font-size: 15px; line-height: 1.42; }
+.home-explore-action {
+  position: absolute;
+  left: 22px;
+  bottom: 16px;
+  color: #caa86a;
+  font-size: 22px;
+  line-height: 1;
+}
+.home-explore-card:hover { border-color: #caa86a; background: #164249; }
+.home-explore-card:focus-visible,
+.home-story-band:focus-visible,
+.home-operator-more:focus-visible {
+  outline: 3px solid #caa86a;
+  outline-offset: 3px;
+}
+
+/* «Ti racconto la storia di Messina» in forma compatta */
+.home-story-band {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 16px;
+  padding: 16px 22px;
+  border: 1px solid rgba(202, 168, 106, .85);
+  border-radius: 20px;
+  background: var(--bimaris-story-card-background, #0b4249);
+  color: #f7f2e9;
+  text-decoration: none;
+}
+.home-story-band-label {
+  color: #caa86a;
+  font-size: 12px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.home-story-band-title { flex: 1 1 auto; font: 400 clamp(22px, 2vw, 30px)/1.1 Georgia, serif; }
+.home-story-band-action { color: #caa86a; font-weight: 600; white-space: nowrap; }
+.home-story-band:hover { border-color: #e1bf80; }
+
+/* Rete BIMARIS: due azioni affiancate */
+.home-operators .home-operator-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+.home-operator-more { color: #e1bf80; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Tablet: 2×2 */
+@media (max-width: 1023px) {
+  .home-explore-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Telefono: 2×2 compatto, aree di tocco ≥ 44 px */
+@media (max-width: 760px) {
+  .home-explore { --home-content-gutter: 16px; padding: 24px 0 22px; }
+  .home-explore-grid { gap: 10px; }
+  .home-explore-card { min-height: 132px; padding: 15px 14px 40px; border-radius: 16px; }
+  .home-explore-card h3 { font-size: clamp(20px, 5.6vw, 24px); }
+  .home-explore-card p { font-size: 13px; line-height: 1.36; }
+  .home-explore-action { left: 14px; bottom: 12px; font-size: 20px; }
+  .home-story-band { margin-top: 10px; padding: 14px 16px; border-radius: 16px; }
+  .home-story-band-title { flex-basis: 100%; }
+  .home-operators .home-operator-actions { flex-direction: column; align-items: stretch; }
+  .home-operator-more { text-align: center; padding: 8px 0; }
+}
+@media (max-width: 390px) {
+  .home-explore { --home-content-gutter: 14px; }
+  .home-explore-card { padding-left: 12px; padding-right: 12px; }
+  .home-explore-action { left: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-explore-card { transition: none; }
+}

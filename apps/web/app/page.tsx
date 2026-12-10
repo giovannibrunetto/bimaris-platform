@@ -3,8 +3,36 @@ import SearchForm from "./cerca/SearchForm";
 import { PrelaunchHome } from "@/components/PrelaunchHome";
 import { isPrelaunchEnabled } from "@/lib/prelaunch-mode";
 import "./home-journey-v2.css";
+import "./home-dual-entry.css";
 
 export const revalidate = 300;
+
+// Home a doppio ingresso gerarchico (BP-HOME-UX-FINAL-01, DS-HOME-UX-EXECUTION-01, 7 dicembre 2026).
+// 1. Ingresso primario: la ricerca «Cosa ti piacerebbe fare?».
+// 2. Ingresso secondario: «Esplora Messina attraverso BIMARIS» con quattro percorsi.
+// Seguono, in forma compatta, «Ti racconto la storia di Messina» e la Rete BIMARIS.
+const explorePaths = [
+  {
+    href: "/cultura",
+    title: "Cultura",
+    text: "Monumenti, chiese e luoghi che raccontano la città.",
+  },
+  {
+    href: "/storie-miti-leggende",
+    title: "Miti e leggende",
+    text: "Storie tramandate nei secoli, tra la città e lo Stretto.",
+  },
+  {
+    href: "/borghi",
+    title: "Borghi",
+    text: "Paesi e frazioni della provincia, da scoprire con calma.",
+  },
+  {
+    href: "/mappa",
+    title: "Mappa",
+    text: "Tutti i luoghi di BIMARIS, uno accanto all’altro.",
+  },
+] as const;
 
 export default function Home() {
   if (isPrelaunchEnabled()) return <PrelaunchHome />;
@@ -17,68 +45,51 @@ export default function Home() {
         </div>
         <div className="home-discovery-content">
           <div className="home-discovery-heading">
-            <h1 id="home-discovery-title">Come vuoi vivere Messina?</h1>
-            <h2>Che ti va di fare?</h2>
-            <p>Trova luoghi, eventi ed esperienze che fanno per te.</p>
+            <h1 id="home-discovery-title">Cosa ti piacerebbe fare?</h1>
+            <p>Trova eventi, luoghi ed esperienze a Messina e provincia.</p>
           </div>
-          <SearchForm />
+          <SearchForm placeholder="Es. concerto nel fine settimana" buttonLabel="Cerca" />
         </div>
       </section>
 
-      <section className="home-journey home-journey-first" aria-labelledby="home-journey-title">
-        <div className="home-journey-inner">
-          <div className="home-journey-intro">
-            <div className="home-journey-heading">
-              <h2 id="home-journey-title">Esplora Messina</h2>
-            </div>
-            <p>Entra nella sua storia, vivi un’esperienza oppure esplora liberamente luoghi e territorio.</p>
-          </div>
+      <section className="home-explore" aria-labelledby="home-explore-title">
+        <div className="home-explore-inner">
+          <header className="home-explore-heading">
+            <h2 id="home-explore-title">Esplora Messina attraverso BIMARIS</h2>
+            <p>Riscopri la storia, i luoghi e le tradizioni del territorio.</p>
+          </header>
+          <ul className="home-explore-grid">
+            {explorePaths.map((path) => (
+              <li key={path.href}>
+                <Link className="home-explore-card" href={path.href}>
+                  <h3>{path.title}</h3>
+                  <p>{path.text}</p>
+                  <span className="home-explore-action" aria-hidden="true">→</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
 
-          <div className="home-journey-paths home-journey-paths-v2">
-            <Link className="home-journey-path home-journey-story" href="/ti-racconto-la-storia-di-messina">
-              <span className="home-journey-number">01</span>
-              <div className="home-journey-path-copy">
-                <span className="home-journey-label">Entra nella storia della città</span>
-                <h3>Ti racconto la storia di Messina</h3>
-                <p>Epoche, eventi e luoghi si collegano per farti conoscere Messina attraverso le sue storie.</p>
-                <span className="home-journey-action">Inizia a scoprire <b>→</b></span>
-              </div>
-            </Link>
-
-            <div className="home-journey-secondary">
-              <Link className="home-journey-path home-journey-experiences" href="/esperienze">
-                <span className="home-journey-number">02</span>
-                <div className="home-journey-path-copy">
-                  <span className="home-journey-label">Vivi il territorio</span>
-                  <h3>Esperienze e appuntamenti</h3>
-                  <p>Attività degli operatori ed eventi verificati per vivere Messina e il suo territorio.</p>
-                  <span className="home-journey-action">Scopri cosa fare <b>→</b></span>
-                </div>
-              </Link>
-
-              <Link className="home-journey-path home-journey-map" href="/storie-miti-leggende">
-                <span className="home-journey-number">03</span>
-                <div className="home-journey-path-copy">
-                  <span className="home-journey-label">Tra racconti e tradizioni</span>
-                  <h3>Messina, tra mito e leggenda</h3>
-                  <p>Scopri i miti, le leggende e le storie tramandate nei secoli, tra la città e lo Stretto.</p>
-                  <span className="home-journey-action">Scopri i racconti <b>→</b></span>
-                </div>
-              </Link>
-            </div>
-          </div>
+          <Link className="home-story-band" href="/ti-racconto-la-storia-di-messina">
+            <span className="home-story-band-label">Un percorso guidato</span>
+            <span className="home-story-band-title">Ti racconto la storia di Messina</span>
+            <span className="home-story-band-action">Inizia <b aria-hidden="true">→</b></span>
+          </Link>
         </div>
       </section>
 
-      <section className="section home-audience home-operators">
+      <section className="section home-audience home-operators" aria-labelledby="home-network-title">
         <div className="home-operator-inner">
           <div>
-            <div className="kicker">Sei un operatore del territorio?</div>
-            <h2>Porta la tua attività dentro BIMARIS.</h2>
+            <div className="kicker">Rete BIMARIS</div>
+            <h2 id="home-network-title">Porta la tua attività dentro BIMARIS.</h2>
           </div>
           <div className="home-operator-copy">
             <p>Entra nella rete di operatori, produttori e realtà locali che condividono qualità, autenticità e identità del territorio.</p>
-            <Link className="button" href="/operatori/candidatura">Scopri come partecipare</Link>
+            <div className="home-operator-actions">
+              <Link className="button" href="/operatori/candidatura">Candida la tua attività</Link>
+              <Link className="home-operator-more" href="/rete-bimaris">Scopri la Rete</Link>
+            </div>
           </div>
         </div>
       </section>
