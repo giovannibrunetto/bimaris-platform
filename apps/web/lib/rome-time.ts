@@ -70,3 +70,9 @@ export function romeToday(now: Date = new Date()): string {
 export function romeDayToIso(value: string): string | null {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? romeLocalToIso(`${value}T00:00`) : null;
 }
+
+/** PostgREST `or` filter: events not yet over (ending, or starting when no end is set, from the start of today in Rome). */
+export function notEndedEventsFilter(now: Date = new Date()): string {
+  const today = romeDayToIso(romeToday(now)) ?? now.toISOString();
+  return `ends_at.gte.${today},and(ends_at.is.null,starts_at.gte.${today})`;
+}

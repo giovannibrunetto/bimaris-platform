@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notEndedEventsFilter } from "@/lib/rome-time";
 import { redirect } from "next/navigation";
 import { isAuthorizedAdmin } from "@/lib/admin-access";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -20,7 +21,7 @@ export default async function AdminPage() {
     db.from("experiences").select("id", { count: "exact", head: true }).eq("published", true),
     loadPendingPublicationRevisions(),
     db.from("operator_revisions").select("id", { count: "exact", head: true }).eq("status", "pending"),
-    db.from("events").select("id", { count: "exact", head: true }).eq("verification_status", "pending").eq("published", false),
+    db.from("events").select("id", { count: "exact", head: true }).eq("verification_status", "pending").eq("published", false).or(notEndedEventsFilter()),
     db.from("events").select("id", { count: "exact", head: true }),
     loadReadyPublicationCounts(),
   ]);
