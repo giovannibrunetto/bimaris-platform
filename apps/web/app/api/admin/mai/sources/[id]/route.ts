@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAuthorizedAdmin } from "@/lib/admin-access";
 import { rejectCrossSiteAdminMutation } from "@/lib/admin-request-origin";
 import { createServiceClient } from "@/lib/supabase/server";
-import { parseMaiSourceForm } from "@/lib/mai-sources";
+import { maiSourceIdParam, parseMaiSourceForm } from "@/lib/mai-sources";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const crossSite = rejectCrossSiteAdminMutation(request);
   if (crossSite) return crossSite;
   if (!(await isAuthorizedAdmin())) return NextResponse.redirect(new URL("/admin/login", request.url), 303);
-  const id = (await params).id; // Next.js already decodes route params.
+  const id = maiSourceIdParam((await params).id); // «%3A» may arrive still encoded
   const back = (s: string) => NextResponse.redirect(new URL(`/admin/fonti-mai/${encodeURIComponent(id)}?status=${s}`, request.url), 303);
   const db = createServiceClient();
   if (!db) return back("error");

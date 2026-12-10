@@ -4,7 +4,7 @@ import { isAuthorizedAdmin } from "@/lib/admin-access";
 import { createServiceClient } from "@/lib/supabase/server";
 import {
   MAI_FAMILIES, MAI_AUTHORIZATION, maiFamilyLabel, maiAuthorizationLabel, maiHealth, maiLastStatusLabel, maiQualificationLabel,
-  maiRequestStatusLabel, maiRunStatusLabel, maiTriggerLabel, type MaiFamily, type MaiAuthorization,
+  maiRequestStatusLabel, maiRunStatusLabel, maiTriggerLabel, maiSourceIdParam, type MaiFamily, type MaiAuthorization,
 } from "@/lib/mai-sources";
 import { maiRunChannel } from "@/lib/mai-run";
 import "../../eventi/admin-events.css";
@@ -37,7 +37,7 @@ const when = (v: string | null) => v ? formatRomeWhen(v, { dateStyle: "short", t
 
 export default async function MaiSourceDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ status?: string; field?: string }> }) {
   if (!(await isAuthorizedAdmin())) redirect("/admin/login");
-  const id = (await params).id; // Next.js already decodes route params.
+  const id = maiSourceIdParam((await params).id); // «%3A» may arrive still encoded
   const { status, field } = await searchParams;
   const db = createServiceClient();
   if (!db) throw new Error("Supabase non configurato");

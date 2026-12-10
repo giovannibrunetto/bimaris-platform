@@ -117,3 +117,9 @@ export function maiHealth(s: { enabled: boolean; authorization_status: string; o
   if (s.last_status === "completed_with_warnings") return { tone: "warn" as const, text: "Funziona, ma alcuni eventi sono stati scartati perché incompleti." };
   return { tone: "ok" as const, text: "Funziona regolarmente." };
 }
+
+/** Route param of a MAI source id. Next.js may leave «%3A» (the «:» of ADMIN:/IG:/OPSRC:) encoded. */
+export function maiSourceIdParam(raw: string): string {
+  if (!raw.includes("%")) return raw;
+  try { return decodeURIComponent(raw); } catch { return raw; }
+}
