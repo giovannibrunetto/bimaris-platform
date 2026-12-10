@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
 const primaryLinks = [
+  { href: "/eventi", label: "Eventi" },
   { href: "/cultura", label: "Cultura" },
   { href: "/storie-miti-leggende", label: "Messina, tra mito e leggenda" },
   { href: "/borghi", label: "Borghi" },

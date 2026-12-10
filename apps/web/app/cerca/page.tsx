@@ -34,7 +34,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     ...villages.map((item): SearchItem => ({ title: item.name, description: item.excerpt, imageUrl: item.imageUrl, imageAlt: item.imageAlt, keywords: `borgo ${item.territory?.name ?? ""} ${item.address ?? ""}`, href: `/borghi/${item.slug}`, kind: "Luoghi", interestKeys: ["borghi"] })),
     ...stories.map((item): SearchItem => ({ title: item.title, description: item.excerpt, imageUrl: item.imageUrl, imageAlt: item.imageAlt, keywords: item.places.map(place => place.name).join(" "), href: `/storie-miti-leggende/${item.slug}`, kind: "Storie", interestKeys: ["miti-leggende"] })),
     ...experiences.map((item): SearchItem => ({ title: item.name, description: item.excerpt, keywords: `${item.categoryName} ${item.meetingPoint ?? ""}`, href: `/esperienze/${item.slug}`, kind: "Esperienze", interestKeys: ["esperienze", ({ degustazioni: "sapori", mare: "mare", avventura: "avventura", "trekking-natura": "natura-trekking" } as Record<string, string>)[item.category] ?? "esperienze"] })),
-    ...appointments.map((item): SearchItem => ({ title: item.title, location: item.location, keywords: appointmentSearchKeywords(item.title, item.location), href: item.sourceUrl ?? "/esperienze?tipo=appuntamenti", startsAt: item.startsAt, endsAt: item.endsAt, kind: "Appuntamenti" })),
+    ...appointments.map((item): SearchItem => ({ title: item.title, location: item.location, keywords: appointmentSearchKeywords(item.title, item.location), href: `/eventi/${item.id}`, startsAt: item.startsAt, endsAt: item.endsAt, kind: "Appuntamenti" })),
   ];
   const userClient = query ? await createUserServerClient() : null;
   const claims = await userClient?.auth.getClaims().catch(() => null);
@@ -90,7 +90,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             })}</ul>
           </section>
         )}
-        <nav aria-label="Continua a esplorare"><Link href="/mappa">Esplora la mappa</Link><Link href="/esperienze?tipo=appuntamenti">Vedi gli appuntamenti</Link></nav>
+        <nav aria-label="Continua a esplorare"><Link href="/mappa">Esplora la mappa</Link><Link href="/eventi">Vedi gli eventi</Link></nav>
         {!claims?.data?.claims?.sub && <section className="territory-search-registration">
           <h2>E se BIMARIS si ricordasse di ciò che ti piace?</h2>
           <p>Salva ciò che ti interessa, ritrova le tue scoperte e personalizza il tuo modo di vivere Messina.</p>

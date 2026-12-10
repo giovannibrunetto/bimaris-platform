@@ -1,24 +1,108 @@
-import { createPublicClient } from "@/lib/supabase/public";
-import { formatEventSpan } from "@/lib/rome-time";
-import { safeHttpUrl } from "@/lib/safe-url";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { getPublishedAppointments, type PublicAppointment } from "@/data/public-appointments";
+import { EventReportForm } from "@/components/EventReportForm";
+import {
+  applyEventFilter, cardWhen, dayHeadingLabel, eventFilters, isEventFilter, isForChildren, isFree,
+  isLongRunning, isUnderWay, listingDay, otherDateLabel, shortPlace, type EventFilter,
+} from "@/lib/public-events";
+import "./events.css";
 
-export const dynamic="force-dynamic";
-export const revalidate=0;
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
-type EventRow={id:string;title:string;description:string|null;starts_at:string;ends_at:string|null;location:string|null;source_label:string|null;source_url:string|null;metadata:{start_precision?:string;mai?:{start_precision?:string}}|null;operators:{name:string;slug:string}|{name:string;slug:string}[]|null};
-function operator(v:EventRow["operators"]){return Array.isArray(v)?v[0]??null:v;}
+export const metadata: Metadata = {
+  title: "Eventi a Messina e provincia | BIMARIS",
+  description: "Concerti, teatro, feste, mostre ed escursioni a Messina e provincia, giorno per giorno. Filtra per oggi, weekend, gratis e con bambini.",
+};
 
-export default async function EventsPage(){
-  // Public reader (RLS «public read events»): the page never sees unpublished rows.
-  const db=createPublicClient();
-  const now=new Date().toISOString();
-  // Multi-day events stay listed until they end, not only until they start.
-  const {data}=db?await db.from("events").select("id,title,description,starts_at,ends_at,location,source_label,source_url,metadata,operators(name,slug)").eq("published",true).eq("verification_status","verified").or(`ends_at.gte.${now},and(ends_at.is.null,starts_at.gte.${now})`).order("starts_at",{ascending:true}).limit(60):{data:[]};
-  const rows=(data??[]) as EventRow[];
+/** Cards shown before «Mostra altri eventi»: the list stays short on a phone. */
+const FIRST_PAGE = 20;
+
+const emptyText: Record<EventFilter, { title: string; text: string }> = {
+  tutti: { title: "Nessun evento in programma", text: "Stiamo raccogliendo i prossimi appuntamenti. Torna a trovarci presto." },
+  oggi: { title: "Oggi non abbiamo eventi in agenda", text: "Guarda cosa c'è nel weekend o prova le idee di «Cosa faccio oggi»." },
+  weekend: { title: "Nessun evento per questo weekend", text: "Guarda tutti i prossimi eventi: ogni giorno se ne aggiungono di nuovi." },
+  gratis: { title: "Per ora nessun evento è segnato come gratuito", text: "Molte fonti non indicano il prezzo: controlla sulla scheda di ogni evento." },
+  bambini: { title: "Per ora nessun evento è segnato per bambini", text: "Guarda tutti i prossimi eventi o le esperienze per famiglie." },
+};
+
+function filterHref(filter: EventFilter) {
+  return filter === "tutti" ? "/eventi" : `/eventi?filtro=${filter}`;
+}
+
+function EventRow({ event, now }: { event: PublicAppointment; now: Date }) {
+  const when = cardWhen(event, now);
+  const place = shortPlace(event.location);
+  const free = isFree(event);
+  const children = isForChildren(event);
+  return <li className="event-row">
+    {when && <p className="event-row__when">{when}</p>}
+    <h3><Link href={`/eventi/${event.id}`}>{event.title}</Link></h3>
+    {place && <p className="event-row__place">{place}</p>}
+    {event.otherDates.length > 0 && <p className="event-row__more">Anche {event.otherDates.slice(0, 3).map(otherDateLabel).join(", ")}{event.otherDates.length > 3 ? ` e altre ${event.otherDates.length - 3} date` : ""}</p>}
+    {(free || children) && <div className="event-tags">{free && <span className="event-tag">Gratis</span>}{children && <span className="event-tag">Per bambini</span>}</div>}
+  </li>;
+}
+
+export default async function EventsPage({ searchParams }: { searchParams?: Promise<{ filtro?: string; mostra?: string }> }) {
+  const params = await searchParams;
+  const filter: EventFilter = isEventFilter(params?.filtro) ? params.filtro : "tutti";
+  const showAll = params?.mostra === "tutti";
+  const now = new Date();
+  const all = await getPublishedAppointments();
+  const filtered = applyEventFilter(all, filter, now);
+  // Three blocks: dated appointments day by day, festivals already under way, long seasons.
+  const seasons = filtered.filter(isLongRunning);
+  const underWay = filtered.filter(event => !isLongRunning(event) && isUnderWay(event, now));
+  const agenda = filtered.filter(event => !isLongRunning(event) && !isUnderWay(event, now));
+  const visible = showAll ? agenda : agenda.slice(0, FIRST_PAGE);
+
+  const days: { day: string; events: PublicAppointment[] }[] = [];
+  for (const event of visible) {
+    const day = listingDay(event, now);
+    const last = days[days.length - 1];
+    if (last?.day === day) last.events.push(event);
+    else days.push({ day, events: [event] });
+  }
+  const moreHref = `${filterHref(filter)}${filter === "tutti" ? "?" : "&"}mostra=tutti`;
+
   return <>
-    <section className="page-hero"><div className="kicker">Agenda</div><h1>Eventi</h1><p>Appuntamenti verificati del territorio messinese, integrati nel patrimonio informativo di BIMARIS.</p></section>
-    <section className="section" style={{background:"var(--sand)"}}><div className="container" style={{maxWidth:1050}}>
-      {rows.length===0?<div className="detail-panel"><div className="eyebrow">Agenda BIMARIS</div><h3>Nessun appuntamento pubblicato al momento</h3><p>Gli eventi entrano in questa agenda solo dopo la verifica delle informazioni.</p></div>:<div style={{display:"grid",gap:14}}>{rows.map(row=>{const op=operator(row.operators);return <article key={row.id} style={{background:"#fff",borderRadius:18,padding:"20px clamp(18px,4vw,28px)",border:"1px solid rgba(11,38,56,.10)",boxShadow:"0 10px 28px rgba(7,24,35,.04)"}}><div className="eyebrow">{op?.name??row.source_label??"Evento"}</div><h2 style={{fontFamily:"Georgia,serif",fontWeight:500,fontSize:"clamp(25px,4vw,34px)",margin:"6px 0 8px"}}>{row.title}</h2><p style={{fontWeight:800,margin:"0 0 8px"}}>{formatEventSpan(row.starts_at,row.ends_at,row.metadata)}</p>{row.location&&<p style={{margin:"0 0 8px"}}>📍 {row.location}</p>}{row.description&&<p style={{whiteSpace:"pre-line",color:"var(--muted)",lineHeight:1.55,margin:"10px 0 0"}}>{row.description}</p>}{safeHttpUrl(row.source_url)&&<p style={{marginTop:14}}><a className="text-link" href={safeHttpUrl(row.source_url)!} target="_blank" rel="noopener noreferrer">Fonte ufficiale →</a></p>}</article>})}</div>}
-    </div></section>
+    <section className="ux-brand-05-hero ux-brand-05-hero--compact">
+      <h1>Eventi</h1>
+      <p>Cosa succede a Messina e provincia, giorno per giorno.</p>
+    </section>
+    <div className="events-page">
+      <nav className="events-filters" aria-label="Filtra gli eventi">
+        {eventFilters.map(item => <Link key={item.value} href={filterHref(item.value)} aria-current={item.value === filter ? "page" : undefined}>{item.label}</Link>)}
+      </nav>
+      {filtered.length > 0 && <p className="events-count" aria-live="polite">{filtered.length === 1 ? "1 evento" : `${filtered.length} eventi`}</p>}
+
+      {underWay.length > 0 && <details className="events-season events-underway" open={filter === "oggi" || filter === "weekend" || agenda.length === 0}>
+        <summary>Feste, mercatini e mostre già in corso ({underWay.length})</summary>
+        <ul className="events-list">{underWay.map(event => <EventRow key={event.id} event={event} now={now} />)}</ul>
+      </details>}
+
+      {filtered.length === 0 && <div className="events-empty">
+        <h2>{emptyText[filter].title}</h2>
+        <p>{emptyText[filter].text}</p>
+        {filter !== "tutti" ? <Link className="text-link" href="/eventi">Vedi tutti gli eventi →</Link> : <Link className="text-link" href="/cosa-faccio-oggi">Cosa faccio oggi? →</Link>}
+      </div>}
+
+      {days.map(group => <section key={group.day} aria-labelledby={`giorno-${group.day}`}>
+        <h2 className="events-day" id={`giorno-${group.day}`}>{dayHeadingLabel(group.day, now)}</h2>
+        <ul className="events-list">{group.events.map(event => <EventRow key={event.id} event={event} now={now} />)}</ul>
+      </section>)}
+
+      {!showAll && agenda.length > FIRST_PAGE && <p className="events-more"><Link href={moreHref}>Mostra altri {agenda.length - FIRST_PAGE} eventi</Link></p>}
+
+      {seasons.length > 0 && <details className="events-season">
+        <summary>Stagioni, corsi e mostre di più mesi ({seasons.length})</summary>
+        <p>Appuntamenti che durano settimane o mesi.</p>
+        <ul className="events-list">{seasons.map(event => <EventRow key={event.id} event={event} now={now} />)}</ul>
+      </details>}
+
+      <EventReportForm kind="missing" />
+    </div>
   </>;
 }

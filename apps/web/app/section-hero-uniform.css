@@ -134,3 +134,16 @@
 .page-hero.experience-detail-hero > p {
   color: #e2e8ed !important;
 }
+
+/* Plain dark heroes (Privacy, Cookie, Note legali, itinerary and food details):
+   a11-foundation gives .page-hero a dark background, so the shared light-hero
+   text colours above made the title dark on dark. Restore light text there. */
+.page-hero:not(.discovery-page-hero):not(.bimaris-ambient-hero):not(.stories-page-hero):not(.ux-brand-05-hero) > h1 {
+  color: #ffffff !important;
+}
+.page-hero:not(.discovery-page-hero):not(.bimaris-ambient-hero):not(.stories-page-hero):not(.ux-brand-05-hero) > p {
+  color: #e2e8ed !important;
+}
+.page-hero:not(.discovery-page-hero):not(.bimaris-ambient-hero):not(.stories-page-hero):not(.ux-brand-05-hero) > .kicker {
+  color: #e0bd78 !important;
+}

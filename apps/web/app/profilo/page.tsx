@@ -20,6 +20,9 @@ const appointmentDate = new Intl.DateTimeFormat("it-IT", {
  day: "numeric", month: "long", timeZone: "Europe/Rome",
 });
 
+// Events already under way are shown as today, never with a start date in the past.
+function listingDayIso(startsAt: string) { const now = Date.now(); return new Date(Math.max(Date.parse(startsAt), now)).toISOString(); }
+
 function matchingInterests(value: string) {
  const categories = [
   ["sapori", /gastronom|ristor|cantin|vino|degust|cucin|birr|pasticc|agritur|sapori/i],
@@ -64,9 +67,9 @@ export default async function ProfiloPage({searchParams}:{searchParams:Promise<{
    const interestKey = bestInterest(matchingInterests(appointment.title), scoreFor);
    return {
     key: `appointment:${appointment.id}`,
-    href: appointment.sourceUrl ?? "/esperienze?tipo=appuntamenti",
+    href: `/eventi/${appointment.id}`,
     title: appointment.title, copy: appointment.location ?? "",
-    kind: `Appuntamento · ${appointmentDate.format(new Date(appointment.startsAt))}`,
+    kind: `Evento · ${appointmentDate.format(new Date(listingDayIso(appointment.startsAt)))}`,
     score: scoreFor(interestKey), featured: false, interestKey,
    };
   }),
