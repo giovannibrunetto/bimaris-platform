@@ -15,6 +15,7 @@ export function Footer() {
       </Link>
       <div className={styles.links}>
         <Link href="/operatori/candidatura">Candida la tua attività</Link>
+        <Link href="/rete-bimaris">Rete BIMARIS</Link>
         <Link href="/contatti">Contatti</Link>
         <Link href="/privacy">Privacy</Link>
         <Link href="/cookie">Cookie</Link>

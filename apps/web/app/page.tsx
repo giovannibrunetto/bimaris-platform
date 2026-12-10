@@ -2,6 +2,8 @@ import Link from "next/link";
 import SearchForm from "./cerca/SearchForm";
 import { PrelaunchHome } from "@/components/PrelaunchHome";
 import { isPrelaunchEnabled } from "@/lib/prelaunch-mode";
+import { getPublishedAppointments, type PublicAppointment } from "@/data/public-appointments";
+import { applyEventFilter, cardWhen, dayHeadingLabel, isLongRunning, listingDay, shortPlace } from "@/lib/public-events";
 import "./home-journey-v2.css";
 import "./home-dual-entry.css";
 
@@ -11,6 +13,23 @@ export const revalidate = 300;
 // 1. Ingresso primario: la ricerca «Cosa ti piacerebbe fare?».
 // 2. Ingresso secondario: «Esplora Messina attraverso BIMARIS» con quattro percorsi.
 // Seguono, in forma compatta, «Ti racconto la storia di Messina» e la Rete BIMARIS.
+// 10 dicembre 2026: sotto la ricerca, subito qualche evento vero (questo weekend, altrimenti i prossimi),
+// così chi arriva la prima volta trova qualcosa da fare senza cliccare.
+const HOME_EVENTS = 4;
+
+async function homeEvents(now: Date): Promise<{ title: string; events: PublicAppointment[] }> {
+  const upcoming = (await getPublishedAppointments()).filter(event => !isLongRunning(event));
+  const weekend = applyEventFilter(upcoming, "weekend", now);
+  if (weekend.length > 0) return { title: "Questo fine settimana", events: weekend.slice(0, HOME_EVENTS) };
+  return { title: "I prossimi eventi", events: upcoming.slice(0, HOME_EVENTS) };
+}
+
+function homeEventWhen(event: PublicAppointment, now: Date) {
+  const day = dayHeadingLabel(listingDay(event, now), now);
+  const time = cardWhen(event, now);
+  if (!time) return day;
+  return time.startsWith("alle ") ? `${day}, ${time}` : time;
+}
 const explorePaths = [
   {
     href: "/cultura",
@@ -34,8 +53,10 @@ const explorePaths = [
   },
 ] as const;
 
-export default function Home() {
+export default async function Home() {
   if (isPrelaunchEnabled()) return <PrelaunchHome />;
+  const now = new Date();
+  const picks = await homeEvents(now);
 
   return (
     <>
@@ -52,7 +73,28 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="home-explore" aria-labelledby="home-explore-title">
+      {picks.events.length > 0 && <section className="home-events" aria-labelledby="home-events-title">
+        <div className="home-events-inner">
+          <header className="home-events-heading">
+            <h2 id="home-events-title">{picks.title}</h2>
+            <Link className="home-events-all" href="/eventi">Tutti gli eventi <span aria-hidden="true">→</span></Link>
+          </header>
+          <ul className="home-events-grid">
+            {picks.events.map(event => {
+              const place = shortPlace(event.location);
+              return <li key={event.id}>
+                <Link className="home-event-card" href={`/eventi/${event.id}`}>
+                  <span className="home-event-when">{homeEventWhen(event, now)}</span>
+                  <span className="home-event-title">{event.title}</span>
+                  {place && <span className="home-event-place">{place}</span>}
+                </Link>
+              </li>;
+            })}
+          </ul>
+        </div>
+      </section>}
+
+      <section className="home-explore" id="esplora" aria-labelledby="home-explore-title">
         <div className="home-explore-inner">
           <header className="home-explore-heading">
             <h2 id="home-explore-title">Esplora Messina attraverso BIMARIS</h2>
