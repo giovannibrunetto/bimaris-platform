@@ -12,8 +12,8 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "Esperienze e appuntamenti a Messina | BIMARIS",
-  description: "Scopri le esperienze proposte dagli operatori e gli appuntamenti verificati da BIMARIS a Messina e provincia.",
+  title: "Esperienze ed eventi a Messina | BIMARIS",
+  description: "Scopri le esperienze proposte dagli operatori e gli eventi verificati da BIMARIS a Messina e provincia.",
 };
 
 const views = [
@@ -47,7 +47,7 @@ export default async function ExperiencesPage({ searchParams }: {
   return (
     <>
       <section className="ux-brand-05-hero ux-brand-05-hero--compact">
-        <h1>Esperienze e appuntamenti</h1>
+        <h1>Esperienze ed eventi</h1>
         <p>Trova attività proposte dagli operatori BIMARIS ed eventi verificati a Messina e provincia.</p>
       </section>
 

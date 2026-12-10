@@ -8,7 +8,7 @@ test("dashboard provides one consolidated content queue and combined activity re
   const dashboard = read("../app/admin/page.tsx");
   assert.match(dashboard, /href:"\/admin\/contenuti",label:"Contenuti da esaminare"/);
   assert.match(dashboard, /href: "\/admin\/attivita\?tipo=esperienze", label: "Esperienze online"/);
-  assert.match(dashboard, /href: "\/admin\/attivita\?view=acquisiti", label: "Appuntamenti acquisiti", value: acquiredAppointments/);
+  assert.match(dashboard, /href: "\/admin\/attivita\?view=acquisiti", label: "Eventi acquisiti", value: acquiredAppointments/);
   assert.match(dashboard, /acquiredAppointments = allEventsRes\.count/);
   assert.match(dashboard, /\.neq\("experience_origin","bimaris"\)\.in\("review_status"/);
   assert.match(dashboard, /await isAuthorizedAdmin\(\)/);
@@ -191,7 +191,7 @@ test("combined activity registry counts every acquired appointment without doubl
   assert.match(page, /await isAuthorizedAdmin\(\)/);
   assert.match(page, /db\.from\("experiences"\)/);
   assert.match(page, /db\.from\("events"\)/);
-  assert.match(page, /Appuntamenti acquisiti/);
+  assert.match(page, /Eventi acquisiti/);
   assert.match(page, /Da pubblicare/);
   assert.match(page, /allAppointments\.filter\(isReadyAppointment\)/);
   assert.match(dashboard, /allEventsRes\.count/);
@@ -223,7 +223,7 @@ test("focused content review presents one grouped list without duplicated naviga
   assert.match(nav, /count: applicationsPending \+ operatorExperiencePending/);
   assert.doesNotMatch(nav, /href: "\/admin\/candidature"/);
   assert.match(page, /Esperienza · Modifica/);
-  assert.match(page, /Appuntamento · /);
+  assert.match(page, /Evento · /);
   assert.match(page, /href="\/admin"/);
   assert.doesNotMatch(page, /admin-events__filters/);
   assert.match(page, /const \{ categoria, state \} = await searchParams/);

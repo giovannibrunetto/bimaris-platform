@@ -56,7 +56,7 @@ export default async function ContentReview({ searchParams }: { searchParams: Pr
     { key: "candidature", label: "Candidature", count: applications.length },
     { key: "profili", label: "Modifiche ai profili", count: profiles.length },
     { key: "esperienze", label: "Esperienze", count: experienceCount },
-    { key: "appuntamenti", label: "Appuntamenti MAI", count: appointments.length },
+    { key: "appuntamenti", label: "Eventi MAI", count: appointments.length },
   ];
   const { categoria, state } = await searchParams;
   const selected = categories.find(item => item.key === categoria)
@@ -66,7 +66,7 @@ export default async function ContentReview({ searchParams }: { searchParams: Pr
   return <div className="admin-events admin-content-review">
     <AdminSectionHeader
       title="Contenuti da esaminare"
-      description="Qui trovi candidature, modifiche ai profili e attività in attesa di verifica. Le esperienze sono attività proposte dagli operatori, come visite o laboratori. Gli appuntamenti sono eventi con una data specifica provenienti da fonti esterne. Il MAI è il canale previsto per acquisirli."
+      description="Qui trovi candidature, modifiche ai profili e attività in attesa di verifica. Le esperienze sono attività proposte dagli operatori, come visite o laboratori. Gli eventi hanno una data specifica e provengono da fonti esterne. Il MAI è il canale previsto per acquisirli."
       actions={<Link href="/admin">← Centro operativo</Link>}
     />
     <section className="admin-events__body"><div className="admin-events__container review-queue">
@@ -135,15 +135,15 @@ export default async function ContentReview({ searchParams }: { searchParams: Pr
         <div className="review-queue__content">
         <div className="admin-events__list">
           {appointments.map(item=><article className="admin-events__card admin-events__card--compact" key={item.id}>
-          <div className="admin-events__card-main"><span className="admin-events__eyebrow">Appuntamento · {item.source_type?.trim() || "Origine non indicata"}</span><h3>{item.title}</h3><p className="admin-events__date">{dated(item.starts_at)}</p><p>Verifica data, luogo e fonte prima di confermare l’appuntamento.</p></div>
-          <Link className="admin-events__examine" href={`/admin/eventi/${item.id}#admin-event-decision`}>Verifica appuntamento →</Link>
+          <div className="admin-events__card-main"><span className="admin-events__eyebrow">Evento · {item.source_type?.trim() || "Origine non indicata"}</span><h3>{item.title}</h3><p className="admin-events__date">{dated(item.starts_at)}</p><p>Verifica data, luogo e fonte prima di confermare l’evento.</p></div>
+          <Link className="admin-events__examine" href={`/admin/eventi/${item.id}#admin-event-decision`}>Verifica evento →</Link>
         </article>)}
-          {appointments.length === 0 && <p className="admin-events__empty">Nessun appuntamento in attesa.</p>}
+          {appointments.length === 0 && <p className="admin-events__empty">Nessun evento in attesa.</p>}
         </div>
-        <p><Link className="text-link" href="/admin/attivita?tipo=appuntamenti">Registro appuntamenti →</Link></p>
+        <p><Link className="text-link" href="/admin/attivita?tipo=appuntamenti">Registro eventi →</Link></p>
         </div>
       </section>}
-      <p className="admin-events__hint">Gli appuntamenti si approvano e pubblicano in un solo passaggio dalla loro scheda. Per gli altri contenuti la verifica non comporta pubblicazione automatica. Dopo l’approvazione, i nuovi contenuti pronti passano in Da pubblicare. Le modifiche ai contenuti già online seguono il proprio flusso di revisione.</p>
+      <p className="admin-events__hint">Gli eventi si approvano e pubblicano in un solo passaggio dalla loro scheda. Per gli altri contenuti la verifica non comporta pubblicazione automatica. Dopo l’approvazione, i nuovi contenuti pronti passano in Da pubblicare. Le modifiche ai contenuti già online seguono il proprio flusso di revisione.</p>
     </div></section>
   </div>;
 }

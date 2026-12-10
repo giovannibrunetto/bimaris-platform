@@ -5,7 +5,7 @@ export type SearchItem = {
   description?: string | null;
   keywords?: string | null;
   href: string;
-  kind: "Luoghi" | "Storie" | "Appuntamenti" | "Esperienze";
+  kind: "Luoghi" | "Storie" | "Eventi" | "Esperienze";
   startsAt?: string;
   endsAt?: string | null;
   imageUrl?: string;

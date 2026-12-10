@@ -51,11 +51,11 @@ export default async function MaiSourcesPage({ searchParams }: { searchParams: P
     <header className="admin-events__hero"><div className="admin-events__container">
       <div className="admin-events__eyebrow">Amministrazione / Motore di Acquisizione Intelligente</div>
       <h1>Gestione fonti MAI</h1>
-      <p>Fonti del Registro Master e fonti aggiunte dall'amministrazione. Il MAI interroga solo le fonti attive e autorizzate; gli appuntamenti acquisiti arrivano nella coda «Da esaminare» e non vengono mai pubblicati automaticamente.</p>
+      <p>Fonti del Registro Master e fonti aggiunte dall'amministrazione. Il MAI interroga solo le fonti attive e autorizzate; gli eventi acquisiti arrivano nella coda «Da esaminare» e non vengono mai pubblicati automaticamente.</p>
       <nav className="admin-events__links" aria-label="Navigazione amministrativa">
         <Link href="/admin">← Centro operativo</Link>
-        <Link href="/admin/eventi?origine=mai#pending-events">Appuntamenti MAI da esaminare ({pendingCount ?? 0})</Link>
-        <Link href="/admin/eventi/nuovo">+ Inserisci appuntamenti a mano</Link>
+        <Link href="/admin/eventi?origine=mai#pending-events">Eventi MAI da esaminare ({pendingCount ?? 0})</Link>
+        <Link href="/admin/eventi/nuovo">+ Inserisci eventi a mano</Link>
       </nav>
     </div></header>
     <section className="admin-events__body"><div className="admin-events__container">
@@ -86,10 +86,10 @@ export default async function MaiSourcesPage({ searchParams }: { searchParams: P
       </section>
       <section aria-labelledby="mai-new" style={{ marginTop: 32 }}>
         <h2 id="mai-new">Aggiungi una fonte</h2>
-        <p>Inserisci l&apos;indirizzo della pagina che elenca gli appuntamenti. Non serve modificare il codice. La fonte resta non attiva finché non verifichi le condizioni d&apos;uso del sito e la autorizzi.</p>
+        <p>Inserisci l&apos;indirizzo della pagina che elenca gli eventi. Non serve modificare il codice. La fonte resta non attiva finché non verifichi le condizioni d&apos;uso del sito e la autorizzi.</p>
         <form method="post" action="/api/admin/mai/sources" className="admin-form">
           <label>Nome della fonte<input name="name" required minLength={2} maxLength={200} placeholder="Es. Teatro Vittorio Emanuele" aria-invalid={field === "name" || undefined}/></label>
-          <label>Indirizzo della pagina appuntamenti<small>deve iniziare con https://</small><input name="url" type="url" required pattern="https://.*" maxLength={500} placeholder="https://www.esempio.it/eventi" aria-invalid={field === "url" || undefined}/></label>
+          <label>Indirizzo della pagina eventi<small>deve iniziare con https://</small><input name="url" type="url" required pattern="https://.*" maxLength={500} placeholder="https://www.esempio.it/eventi" aria-invalid={field === "url" || undefined}/></label>
           <label>Tipo di pagina<small>se non lo sai lascia «Automatica»</small><select name="family" defaultValue="auto">{MAI_FAMILIES.map(f => <option key={f} value={f}>{maiFamilyLabel[f]}</option>)}</select></label>
           <label>Frequenza (ore)<small>da 6 a 720; 24 = una volta al giorno</small><input name="frequency_hours" type="number" min={6} max={720} defaultValue={24}/></label>
           <label>Categoria<input name="category" maxLength={120}/></label>

@@ -37,7 +37,7 @@ test("editorial queue shares loader, preserves separate publication and title",(
  assert.match(registry,/loadReadyEditorial\(db\)/);
  assert.match(counts,/readyToPublish: eventsToPublish \+ experiencesToPublish \+ editorialToPublish/);
  assert.match(registry,/readyExperiences.length\+countReadyAppointments\+readyEditorial.length/);
- assert.match(registry,/title=\{readyOnly\?"Contenuti pronti da pubblicare":"Esperienze e appuntamenti"\}/);
+ assert.match(registry,/title=\{readyOnly\?"Contenuti pronti da pubblicare":"Esperienze ed eventi"\}/);
  assert.match(registry,/readyOnly&&<section[^>]+aria-labelledby="registry-editorial"/);
  assert.match(helper,/workspace_id.*version.*action/);
  assert.match(helper,/\["save","photo"\].includes/);

@@ -4,7 +4,7 @@ import {useRouter} from "next/navigation";
 type Category="experiences"|"appointments"|"editorial";
 type Item={id:string;title:string;version?:number};
 type Failure={title:string;reason:string};
-const labels={experiences:"esperienze",appointments:"appuntamenti",editorial:"schede editoriali"};
+const labels={experiences:"esperienze",appointments:"eventi",editorial:"schede editoriali"};
 
 export default function BulkPublishButton({category,items}:{category:Category;items:Item[]}){
  const router=useRouter();

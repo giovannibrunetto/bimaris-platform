@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { appointmentSearchKeywords, rankTerritorySearch } from "../lib/territory-search.ts";
 
 const now = new Date("2026-12-08T11:24:00Z");
-const appointment = (title, startsAt, endsAt, location) => ({ title, location, keywords: appointmentSearchKeywords(title, location), href: `/e/${title}`, startsAt, endsAt, kind: "Appuntamenti" });
+const appointment = (title, startsAt, endsAt, location) => ({ title, location, keywords: appointmentSearchKeywords(title, location), href: `/e/${title}`, startsAt, endsAt, kind: "Eventi" });
 const catalog = [
   appointment("Mercato delle Pulci di Messina", "2026-01-03T23:00:00Z", "2026-12-26T23:00:00Z", "Messina (ME)"),
   appointment("Campionato Serie B Interregionale di Basket - Messina Basket School", "2026-09-26T22:00:00Z", "2026-12-12T23:00:00Z", "PalaTracuzzi, Via Leopoldo Nicotra, Messina, Messina, Sicilia"),

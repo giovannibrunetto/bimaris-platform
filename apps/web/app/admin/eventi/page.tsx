@@ -39,7 +39,7 @@ const notifications: Record<string, string> = {
   approved: "Evento approvato. Per renderlo visibile usa «Pubblica evento» nella sezione in fondo.",
   rejected: "Evento scartato: non comparirà sul sito.",
   published: "Evento pubblicato: ora è visibile nella pagina Eventi.",
-  published_now: "Fatto: l'appuntamento è approvato e già visibile al pubblico.",
+  published_now: "Fatto: l'evento è approvato e già visibile al pubblico.",
   withdrawn: "Evento ritirato dalla pubblicazione: è tornato in revisione.",
   cancelled: "Evento annullato e rimosso dalla pubblicazione.",
   stale: "Questo evento è stato già gestito (forse in un'altra scheda): la coda è stata aggiornata.",
@@ -84,11 +84,11 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
 
   return <div className="admin-events">
     <AdminSectionHeader
-      title="Appuntamenti da esaminare"
-      description="Qui arrivano gli appuntamenti trovati dal MAI, quelli inseriti a mano e quelli degli operatori. Apri ogni appuntamento con «Esamina →», controlla i dati e, se sono corretti, usa «Approva e pubblica»: diventa subito visibile nella pagina Eventi."
-      actions={<><Link className="admin-primary" href="/admin/eventi/nuovo">+ Inserisci appuntamenti</Link><Link href="/admin/fonti-mai">Fonti MAI</Link><Link href="/admin">← Centro operativo</Link></>}
+      title="Eventi da esaminare"
+      description="Qui arrivano gli eventi trovati dal MAI, quelli inseriti a mano e quelli degli operatori. Apri ogni evento con «Esamina →», controlla i dati e, se sono corretti, usa «Approva e pubblica»: diventa subito visibile nella pagina Eventi."
+      actions={<><Link className="admin-primary" href="/admin/eventi/nuovo">+ Inserisci eventi</Link><Link href="/admin/fonti-mai">Fonti MAI</Link><Link href="/admin">← Centro operativo</Link></>}
     />
-    <section id="pending-events" className="admin-events__body" aria-label="Coda appuntamenti">
+    <section id="pending-events" className="admin-events__body" aria-label="Coda eventi">
       <div className="admin-events__container">
         {status && notifications[status] && <p role="status" className="admin-events__notice">{notifications[status]}</p>}
         {expired !== null && <p role="status" className="admin-events__notice">{expired === 0 ? "Nessun evento passato da archiviare." : `${expired} ${expired === 1 ? "evento passato è stato archiviato" : "eventi passati sono stati archiviati"} come scartati. Il MAI non li riproporrà.`}</p>}
@@ -101,11 +101,11 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
         </nav>
         <div className="admin-events__summary">
           <div><span className="admin-events__eyebrow">Coda di revisione</span><h2>In attesa di una tua decisione</h2></div>
-          <strong aria-label={`${total} appuntamenti in attesa`}>{total} {total === 1 ? "appuntamento" : "appuntamenti"}</strong>
+          <strong aria-label={`${total} eventi in attesa`}>{total} {total === 1 ? "evento" : "eventi"}</strong>
         </div>
         {total > rows.length && <p className="admin-events__hint">Sono mostrati i primi {rows.length}, dal più vicino nel tempo. Gli altri compaiono man mano che gestisci questi.</p>}
         {rows.length === 0
-          ? <div className="admin-events__empty"><h3>Nessun appuntamento da controllare</h3><p>La coda è vuota. Puoi <Link href="/admin/eventi/nuovo">inserire un appuntamento</Link> o controllare lo stato delle <Link href="/admin/fonti-mai">fonti MAI</Link>.</p></div>
+          ? <div className="admin-events__empty"><h3>Nessun evento da controllare</h3><p>La coda è vuota. Puoi <Link href="/admin/eventi/nuovo">inserire un evento</Link> o controllare lo stato delle <Link href="/admin/fonti-mai">fonti MAI</Link>.</p></div>
           : <div className="admin-events__list">{rows.map(row => {
               const dup = (row.metadata?.mai_possible_duplicates?.length ?? 0) > 0;
               const operator = operatorName(row.operators);
@@ -130,7 +130,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
             <div><span className="admin-events__eyebrow">Pulizia della coda</span><h2 id="past-pending-heading">Eventi già passati, mai esaminati</h2></div>
             <strong>{pastCount} {pastCount === 1 ? "evento" : "eventi"}</strong>
           </div>
-          <p className="admin-events__hint">Questi appuntamenti sono finiti prima che qualcuno li esaminasse: non serve più pubblicarli. Archiviali per tenere pulita la coda; restano registrati come scartati e il MAI non li riproporrà.</p>
+          <p className="admin-events__hint">Questi eventi sono finiti prima che qualcuno li esaminasse: non serve più pubblicarli. Archiviali per tenere pulita la coda; restano registrati come scartati e il MAI non li riproporrà.</p>
           {archivia === "conferma"
             ? <form action="/api/admin/events/expire" method="post" className="admin-events__actions">
                 <p className="admin-events__hint"><strong>Confermi?</strong> {pastCount === 1 ? "L'evento verrà segnato" : `I ${pastCount} eventi verranno segnati`} come scartati. Nessun evento pubblicato viene toccato.</p>

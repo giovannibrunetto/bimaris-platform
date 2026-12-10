@@ -18,7 +18,7 @@ const notices: Record<string, [string, "ok" | "warn" | "error"]> = {
   enabled: ["Fonte attivata: sarà letta alla prossima acquisizione pianificata.", "ok"],
   disabled: ["Fonte disattivata: il MAI non la leggerà più finché non la riattivi.", "ok"],
   enable_refused: ["Non è possibile attivarla: prima imposta l'autorizzazione su «Autorizzata» e salva.", "error"],
-  started: ["Lettura avviata: i nuovi appuntamenti compariranno in «Da esaminare» entro pochi minuti.", "ok"],
+  started: ["Lettura avviata: i nuovi eventi compariranno in «Da esaminare» entro pochi minuti.", "ok"],
   queued: ["Richiesta registrata: sarà eseguita alla prossima lettura automatica (ogni giorno alle 05:23). Per l'avvio immediato va configurato il collegamento con GitHub.", "warn"],
   already_queued: ["C'è già una richiesta in attesa per questa fonte: non serve ripeterla.", "warn"],
   run_refused: ["Lettura non possibile: la fonte deve essere autorizzata e attiva.", "error"],
@@ -58,7 +58,7 @@ export default async function MaiSourceDetail({ params, searchParams }: { params
       <span className="admin-events__eyebrow">Fonti MAI · {s.source_id}</span>
       <h1>{s.name}</h1>
       <p>{s.url}</p>
-      <nav className="admin-events__links"><Link href="/admin/fonti-mai">← Tutte le fonti</Link><Link href="/admin/eventi?origine=mai#pending-events">Appuntamenti MAI da esaminare</Link></nav>
+      <nav className="admin-events__links"><Link href="/admin/fonti-mai">← Tutte le fonti</Link><Link href="/admin/eventi?origine=mai#pending-events">Eventi MAI da esaminare</Link></nav>
     </div></header>
     <section className="admin-events__body"><div className="admin-events__container admin-events__container--detail">
       {notice && <p role={notice[1] === "error" ? "alert" : "status"} className={`admin-alert admin-alert--${notice[1]}`}>{notice[0]}{status === "invalid" && field && fieldHelp[field] ? ` ${fieldHelp[field]}` : ""}</p>}
@@ -85,7 +85,7 @@ export default async function MaiSourceDetail({ params, searchParams }: { params
         </div>
         <p className="admin-events__hint" style={{ marginTop: 12 }}>
           {channel === "instagram"
-            ? runnable ? "«Leggi ora» legge subito gli ultimi post di questo account; gli appuntamenti trovati arrivano in «Da esaminare»." : "Per leggerla su richiesta la fonte deve essere autorizzata e attiva."
+            ? runnable ? "«Leggi ora» legge subito gli ultimi post di questo account; gli eventi trovati arrivano in «Da esaminare»." : "Per leggerla su richiesta la fonte deve essere autorizzata e attiva."
             : "Le fonti web sono lette ogni lunedì mattina, entro i limiti delle autorizzazioni approvate. Una lettura straordinaria va autorizzata a parte."}
         </p>
         {(manual ?? []).length > 0 && <p className="admin-events__audit">Richieste di lettura: {(manual ?? []).map(m => `${when(m.requested_at)} ${maiRequestStatusLabel[m.status] ?? m.status}${m.note ? ` (${m.note})` : ""}`).join(" · ")}</p>}
@@ -93,8 +93,8 @@ export default async function MaiSourceDetail({ params, searchParams }: { params
       <section className="admin-events__decision" aria-labelledby="mai-runs"><h2 id="mai-runs">Ultime letture</h2>
         {(runs ?? []).length === 0 ? <p>Questa fonte non è ancora stata letta.</p> : <ul>{(runs ?? []).map(r => <li key={r.id}>{when(r.started_at)} · {maiTriggerLabel[r.trigger] ?? r.trigger} · {maiRunStatusLabel[r.status] ?? r.status} · nuovi {r.appointments_new}, aggiornati {r.appointments_updated}, invariati {r.appointments_unchanged}, da ricontrollare {r.appointments_flagged}{r.error ? ` · errore: ${r.error}` : ""}</li>)}</ul>}
       </section>
-      <section className="admin-events__decision" aria-labelledby="mai-events"><h2 id="mai-events">Appuntamenti trovati in questa fonte</h2>
-        {(events ?? []).length === 0 ? <p>Nessun appuntamento finora.</p> : <ul>{(events ?? []).map(e => <li key={e.id}><Link href={`/admin/eventi/${e.id}`}>{e.title}</Link> · {formatEventSpan(e.starts_at, e.ends_at, e.metadata)} · {e.published ? "pubblicato" : e.verification_status === "pending" ? "da esaminare" : e.verification_status === "rejected" ? "scartato" : "approvato"}</li>)}</ul>}
+      <section className="admin-events__decision" aria-labelledby="mai-events"><h2 id="mai-events">Eventi trovati in questa fonte</h2>
+        {(events ?? []).length === 0 ? <p>Nessun evento finora.</p> : <ul>{(events ?? []).map(e => <li key={e.id}><Link href={`/admin/eventi/${e.id}`}>{e.title}</Link> · {formatEventSpan(e.starts_at, e.ends_at, e.metadata)} · {e.published ? "pubblicato" : e.verification_status === "pending" ? "da esaminare" : e.verification_status === "rejected" ? "scartato" : "approvato"}</li>)}</ul>}
       </section>
       <details className="admin-events__decision" open={status === "invalid"}>
         <summary style={{ cursor: "pointer", fontWeight: 800, fontSize: 20, minHeight: 44 }}>Modifica configurazione</summary>

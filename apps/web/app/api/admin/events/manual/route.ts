@@ -23,8 +23,8 @@ function rowsFromBody(body: Body): { rows: ManualEventRaw[]; ignoredColumns: str
     const read = readManualEventsCsv(body.csv);
     return read.ok ? { rows: read.rows, ignoredColumns: read.ignoredColumns } : { error: read.error };
   }
-  if (!Array.isArray(body.rows) || body.rows.length === 0) return { error: "Nessun appuntamento da controllare." };
-  if (body.rows.length > MANUAL_EVENTS_MAX_ROWS) return { error: `Al massimo ${MANUAL_EVENTS_MAX_ROWS} appuntamenti per volta.` };
+  if (!Array.isArray(body.rows) || body.rows.length === 0) return { error: "Nessun evento da controllare." };
+  if (body.rows.length > MANUAL_EVENTS_MAX_ROWS) return { error: `Al massimo ${MANUAL_EVENTS_MAX_ROWS} eventi per volta.` };
   const rows = body.rows.map(r => {
     const raw: ManualEventRaw = {};
     if (r && typeof r === "object") for (const f of FIELDS) { const v = (r as Record<string, unknown>)[f]; if (typeof v === "string") raw[f] = v; }
@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
 
   const skip = new Set(Array.isArray(body.skip) ? body.skip.filter((n): n is number => Number.isInteger(n)) : []);
   const toInsert = valid.filter(r => !skip.has(r.index));
-  if (!toInsert.length) return json({ ok: false, error: "Nessun appuntamento valido da salvare: correggi gli errori indicati oppure seleziona almeno un appuntamento." }, 400);
+  if (!toInsert.length) return json({ ok: false, error: "Nessun evento valido da salvare: correggi gli errori indicati oppure seleziona almeno un evento." }, 400);
   const batch = randomUUID(), now = new Date().toISOString();
   const { data: created, error } = await db.from("events").insert(toInsert.map(r => ({
     title: r.value!.title, description: r.value!.description, starts_at: r.value!.starts_at, ends_at: r.value!.ends_at,
@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
       ...(r.value!.municipality ? { municipality: r.value!.municipality } : {}),
     },
   }))).select("id,title");
-  if (error || !created) return json({ ok: false, error: "Salvataggio non riuscito: nessun appuntamento è stato inserito. Riprova; se succede ancora, scarica l'elenco e segnala il problema." }, 500);
+  if (error || !created) return json({ ok: false, error: "Salvataggio non riuscito: nessun evento è stato inserito. Riprova; se succede ancora, scarica l'elenco e segnala il problema." }, 500);
   // Duplicate hints for the review queue (best effort: a failure here never undoes the insert).
   await db.rpc("mai_flag_duplicates").then(() => undefined, () => undefined);
   return json({ ok: true, mode, batch, created: created.length, skipped: reports.length - created.length,

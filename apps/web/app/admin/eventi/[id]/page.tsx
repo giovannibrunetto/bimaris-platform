@@ -136,12 +136,12 @@ export default async function AdminEventReview({ params, searchParams }: { param
   return <div className="admin-events">
     <header className="admin-events__hero">
       <div className="admin-events__container">
-        <span className="admin-events__eyebrow">Amministrazione · Scheda appuntamento</span>
+        <span className="admin-events__eyebrow">Amministrazione · Scheda evento</span>
         <h1>{event.title}</h1>
         <p>{formatEventSpan(event.starts_at, event.ends_at, event.metadata)}{place ? ` · ${place}` : ""}</p>
         <nav className="admin-events__links" aria-label="Torna alla coda eventi">
-          <Link href="/admin/eventi#pending-events">← Appuntamenti da esaminare</Link>
-          <Link href="/admin/eventi/nuovo">+ Inserisci appuntamenti</Link>
+          <Link href="/admin/eventi#pending-events">← Eventi da esaminare</Link>
+          <Link href="/admin/eventi/nuovo">+ Inserisci eventi</Link>
         </nav>
       </div>
     </header>
@@ -160,10 +160,10 @@ export default async function AdminEventReview({ params, searchParams }: { param
             {pendingUpdate && <span className="admin-flag admin-flag--info">Modificato dalla fonte</span>}
           </div>}
           {dups.length > 0 && <div role="status" className="admin-alert admin-alert--warn" style={{ marginTop: 12 }}>
-            <strong>Possibile doppione.</strong> Lo stesso giorno c&apos;è un appuntamento con parole simili nel titolo. Aprilo e confronta: se è lo stesso, scarta questo. Nulla viene unito in automatico; sul sito pubblico, se entrambi sono pubblicati, i visitatori vedono una sola copia (quella con l&apos;orario).
+            <strong>Possibile doppione.</strong> Lo stesso giorno c&apos;è un evento con parole simili nel titolo. Aprilo e confronta: se è lo stesso, scarta questo. Nulla viene unito in automatico; sul sito pubblico, se entrambi sono pubblicati, i visitatori vedono una sola copia (quella con l&apos;orario).
             <ul>{dups.map((d) => <li key={d.id}><a href={`/admin/eventi/${encodeURIComponent(d.id)}`}>{d.title ?? d.id}</a>{d.published ? " (già pubblicato)" : ""}{d.source ? ` · ${d.source.split(":").pop()}` : ""}</li>)}</ul>
           </div>}
-          {event.metadata?.mai_disappeared && <p role="status" className="admin-alert admin-alert--warn" style={{ marginTop: 12 }}>L&apos;ultima lettura completa della fonte non contiene più questo appuntamento. Potrebbe essere stato annullato: verifica sulla fonte prima di pubblicarlo o, se è pubblicato, valuta di ritirarlo.</p>}
+          {event.metadata?.mai_disappeared && <p role="status" className="admin-alert admin-alert--warn" style={{ marginTop: 12 }}>L&apos;ultima lettura completa della fonte non contiene più questo evento. Potrebbe essere stato annullato: verifica sulla fonte prima di pubblicarlo o, se è pubblicato, valuta di ritirarlo.</p>}
           <dl className="admin-events__facts">
             <div><dt>Inizio</dt><dd>{dateLabel(event.starts_at, dateOnly)}{dateOnly ? " (orario non indicato)" : ""}</dd></div>
             <div><dt>Fine</dt><dd>{dateLabel(event.ends_at, dateOnly)}</dd></div>
@@ -185,7 +185,7 @@ export default async function AdminEventReview({ params, searchParams }: { param
             <p>Dati presenti nel documento originale: {(event.metadata?.mai?.explicit_fields ?? []).join(", ") || "—"}. Dati mancanti (non dedotti): {(event.metadata?.mai?.missing_fields ?? []).join(", ") || "nessuno"}.</p>
           </section>}
           {pendingUpdate && <section className="admin-events__detail-description" aria-labelledby="mai-update">
-            <h3 id="mai-update">La fonte ha cambiato questo appuntamento</h3>
+            <h3 id="mai-update">La fonte ha cambiato questo evento</h3>
             <p>Dopo la tua revisione la fonte ha pubblicato dati diversi. Confronta e decidi:</p>
             <dl className="admin-events__facts">
               <div><dt>Titolo ora</dt><dd>{event.title}</dd></div>
@@ -204,11 +204,11 @@ export default async function AdminEventReview({ params, searchParams }: { param
         <section id="admin-event-decision" className="admin-events__decision" style={{ scrollMarginTop: 190 }} aria-label="Decisione amministratore">
           <h2>{pending ? "La tua decisione" : approved ? "Pubblicazione" : event.published ? "Evento pubblicato" : "Nessuna azione disponibile"}</h2>
           {pending ? <>
-            <p>«Approva e pubblica» rende l&apos;appuntamento <strong>subito visibile</strong> nella pagina Eventi. «Scarta evento» lo toglie dalla coda senza pubblicarlo. Se qualcosa non va, correggilo prima con il modulo qui sotto.</p>
+            <p>«Approva e pubblica» rende l&apos;evento <strong>subito visibile</strong> nella pagina Eventi. «Scarta evento» lo toglie dalla coda senza pubblicarlo. Se qualcosa non va, correggilo prima con il modulo qui sotto.</p>
             <div className="admin-events__actions">
               <form method="post" action={`/api/admin/events/${event.id}/status`}>
                 {past && <div role="alert" className="admin-alert admin-alert--warn">
-                  <strong>La data di questo evento è già passata.</strong> Pubblicarlo lo mostrerebbe come appuntamento concluso.
+                  <strong>La data di questo evento è già passata.</strong> Pubblicarlo lo mostrerebbe come evento concluso.
                   <label className="admin-form__check" style={{ marginTop: 6 }}><input type="checkbox" name="confirm_past" value="yes" required/> Confermo di volerlo pubblicare comunque</label>
                 </div>}
                 <input type="hidden" name="action" value="approve_publish"/>
@@ -221,10 +221,10 @@ export default async function AdminEventReview({ params, searchParams }: { param
             </div>
             <EditForm event={event} isPublished={false}/>
           </> : editablePublished ? <>
-            <p>Questo appuntamento è <strong>visibile al pubblico</strong>. Puoi correggerlo{isMai ? ", ritirarlo (torna in revisione) oppure annullarlo (resta registrato come scartato)" : ""}.</p>
+            <p>Questo evento è <strong>visibile al pubblico</strong>. Puoi correggerlo{isMai ? ", ritirarlo (torna in revisione) oppure annullarlo (resta registrato come scartato)" : ""}.</p>
             {isMai && <div className="admin-events__actions">
               <form method="post" action={`/api/admin/events/${event.id}/status`}><input type="hidden" name="action" value="withdraw"/><button className="admin-events__reject" type="submit">Ritira dalla pubblicazione</button></form>
-              <form method="post" action={`/api/admin/events/${event.id}/status`}><input type="hidden" name="action" value="cancel"/><button className="admin-events__reject" type="submit">Annulla appuntamento</button></form>
+              <form method="post" action={`/api/admin/events/${event.id}/status`}><input type="hidden" name="action" value="cancel"/><button className="admin-events__reject" type="submit">Annulla evento</button></form>
             </div>}
             <EditForm event={event} isPublished/>
           </> : approved ? <>

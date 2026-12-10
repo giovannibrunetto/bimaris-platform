@@ -34,13 +34,13 @@ function validateCalendar(raw:string,blocks:string[]):string|null{
  const months="gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre";
  const range=new RegExp("\\b(?:dal\\s+)?\\d{1,2}\\s*(?:[-–—]|\\bal\\b)\\s*\\d{1,2}\\s+(?:"+months+")\\b","i");
  const lines=raw.replace(/\r/g,"").split("\n").map(s=>s.trim()).filter(Boolean);
- if(lines.some(line=>range.test(line)))return "Il testo contiene un evento su più giorni (per esempio 5–6 dicembre). Separalo in appuntamenti con date e orari espliciti prima di importarlo: nessuna bozza è stata creata.";
- if(lines.some(line=>/prenotazion|iscrizion/i.test(line)&&/scad|scadenza|entro il|termine/i.test(line)))return "Il testo contiene una scadenza di prenotazione. Separala dagli appuntamenti prima di importare: nessuna bozza è stata creata.";
+ if(lines.some(line=>range.test(line)))return "Il testo contiene un evento su più giorni (per esempio 5–6 dicembre). Separalo in eventi con date e orari espliciti prima di importarlo: nessuna bozza è stata creata.";
+ if(lines.some(line=>/prenotazion|iscrizion/i.test(line)&&/scad|scadenza|entro il|termine/i.test(line)))return "Il testo contiene una scadenza di prenotazione. Separala dagli eventi prima di importare: nessuna bozza è stata creata.";
  if(blocks.length===0)return "Non riesco a individuare date valide nel testo. Inserisci almeno una data reale, ad esempio 3 novembre o 03/11.";
  const missingTime=blocks.find(block=>!parseTime(block));
  if(missingTime){
   const date=parseDate(missingTime);
-  return `Manca un orario esplicito per l'appuntamento del ${date?.raw??"calendario"}. BIMARIS non assegna più automaticamente le 09:00. Aggiungi l'ora a ogni evento e riprova: nessuna bozza è stata creata.`;
+  return `Manca un orario esplicito per l'evento del ${date?.raw??"calendario"}. BIMARIS non assegna più automaticamente le 09:00. Aggiungi l'ora a ogni evento e riprova: nessuna bozza è stata creata.`;
  }
  const datePattern=new RegExp("\\b\\d{1,2}\\s+(?:"+months+")\\b","i");
  if(lines.some(line=>datePattern.test(line)&&!parseDate(line)))return "Il testo contiene una data non valida. Correggila prima di importare: nessuna bozza è stata creata.";
@@ -71,6 +71,6 @@ export async function POST(request:NextRequest){
  if(rows.length===0){await service.from("event_import_batches").update({status:"parsed",parsed_count:0}).eq("id",batch.id);return NextResponse.json({ok:true,parsed_count:0,skipped_count:skippedCount,batch_id:batch.id});}
  const {error:insertError}=await service.from("events").insert(rows);if(insertError){await service.from("event_import_batches").update({status:"rejected"}).eq("id",batch.id);return NextResponse.json({error:"Il calendario è stato letto, ma non è stato possibile creare gli eventi"},{status:500});}
  await service.from("event_import_batches").update({status:"parsed",parsed_count:rows.length}).eq("id",batch.id);
- await recordOperatorNotice({operatorId,category:"calendar",eventKey:`calendar-import:${batch.id}`,title:"Calendario importato",description:`${rows.length} ${rows.length===1?"appuntamento salvato":"appuntamenti salvati"} come bozza, in attesa di verifica.`,targetPath:"/area-operatore/calendario"});
+ await recordOperatorNotice({operatorId,category:"calendar",eventKey:`calendar-import:${batch.id}`,title:"Calendario importato",description:`${rows.length} ${rows.length===1?"evento salvato":"eventi salvati"} come bozza, in attesa di verifica.`,targetPath:"/area-operatore/calendario"});
  return NextResponse.json({ok:true,parsed_count:rows.length,skipped_count:skippedCount,batch_id:batch.id});
 }

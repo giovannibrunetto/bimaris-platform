@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 const FIRST_PAGE = 20;
 
 const emptyText: Record<EventFilter, { title: string; text: string }> = {
-  tutti: { title: "Nessun evento in programma", text: "Stiamo raccogliendo i prossimi appuntamenti. Torna a trovarci presto." },
+  tutti: { title: "Nessun evento in programma", text: "Stiamo raccogliendo i prossimi eventi. Torna a trovarci presto." },
   oggi: { title: "Oggi non abbiamo eventi in agenda", text: "Guarda cosa c'è nel weekend o prova le idee di «Cosa faccio oggi»." },
   weekend: { title: "Nessun evento per questo weekend", text: "Guarda tutti i prossimi eventi: ogni giorno se ne aggiungono di nuovi." },
   gratis: { title: "Per ora nessun evento è segnato come gratuito", text: "Molte fonti non indicano il prezzo: controlla sulla scheda di ogni evento." },
@@ -98,7 +98,7 @@ export default async function EventsPage({ searchParams }: { searchParams?: Prom
 
       {seasons.length > 0 && <details className="events-season">
         <summary>Stagioni, corsi e mostre di più mesi ({seasons.length})</summary>
-        <p>Appuntamenti che durano settimane o mesi.</p>
+        <p>Eventi che durano settimane o mesi.</p>
         <ul className="events-list">{seasons.map(event => <EventRow key={event.id} event={event} now={now} />)}</ul>
       </details>}
 

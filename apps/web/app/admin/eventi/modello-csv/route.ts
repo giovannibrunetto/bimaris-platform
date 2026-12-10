@@ -8,7 +8,7 @@ export async function GET(request: Request) {
   return new NextResponse("﻿" + MANUAL_CSV_TEMPLATE, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="bimaris-modello-appuntamenti.csv"',
+      "Content-Disposition": 'attachment; filename="bimaris-modello-eventi.csv"',
       "Cache-Control": "no-store",
     },
   });
