@@ -73,7 +73,8 @@ export async function sendBimarisMail(input: MailInput): Promise<MailResult> {
     return { sent: false, reason: "not-configured" };
   }
   const user = process.env.BIMARIS_SMTP_USER;
-  const pass = process.env.BIMARIS_SMTP_PASSWORD;
+  // The candidature mailbox password is already stored on Vercel: reuse it when the sender is that mailbox.
+  const pass = process.env.BIMARIS_SMTP_PASSWORD || (user === "candidature@bimarisnet.it" ? process.env.BIMARIS_CANDIDATURE_SMTP_PASSWORD : undefined);
   if (user && pass) return sendViaSmtp(input, user, pass);
   const apiKey = process.env.RESEND_API_KEY;
   if (apiKey) return sendViaResend(input, apiKey);
