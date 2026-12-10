@@ -4,7 +4,7 @@ import { getPublishedAppointments, type PublicAppointment } from "@/data/public-
 import { EventReportForm } from "@/components/EventReportForm";
 import {
   applyEventFilter, cardWhen, dayHeadingLabel, eventFilters, isEventFilter, isForChildren, isFree,
-  isLongRunning, listingDay, otherDateLabel, shortPlace, type EventFilter,
+  isLongRunning, isUnderWay, listingDay, otherDateLabel, shortPlace, type EventFilter,
 } from "@/lib/public-events";
 import "./events.css";
 
@@ -52,8 +52,10 @@ export default async function EventsPage({ searchParams }: { searchParams?: Prom
   const now = new Date();
   const all = await getPublishedAppointments();
   const filtered = applyEventFilter(all, filter, now);
-  const agenda = filtered.filter(event => !isLongRunning(event));
+  // Three blocks: dated appointments day by day, festivals already under way, long seasons.
   const seasons = filtered.filter(isLongRunning);
+  const underWay = filtered.filter(event => !isLongRunning(event) && isUnderWay(event, now));
+  const agenda = filtered.filter(event => !isLongRunning(event) && !isUnderWay(event, now));
   const visible = showAll ? agenda : agenda.slice(0, FIRST_PAGE);
 
   const days: { day: string; events: PublicAppointment[] }[] = [];
@@ -74,9 +76,14 @@ export default async function EventsPage({ searchParams }: { searchParams?: Prom
       <nav className="events-filters" aria-label="Filtra gli eventi">
         {eventFilters.map(item => <Link key={item.value} href={filterHref(item.value)} aria-current={item.value === filter ? "page" : undefined}>{item.label}</Link>)}
       </nav>
-      {agenda.length + seasons.length > 0 && <p className="events-count" aria-live="polite">{agenda.length === 1 ? "1 evento" : `${agenda.length} eventi`}{seasons.length > 0 ? ` e ${seasons.length} tra mostre, stagioni e mercati` : ""}</p>}
+      {filtered.length > 0 && <p className="events-count" aria-live="polite">{filtered.length === 1 ? "1 evento" : `${filtered.length} eventi`}</p>}
 
-      {agenda.length === 0 && <div className="events-empty">
+      {underWay.length > 0 && <details className="events-season events-underway" open={filter === "oggi" || filter === "weekend" || agenda.length === 0}>
+        <summary>Feste, mercatini e mostre già in corso ({underWay.length})</summary>
+        <ul className="events-list">{underWay.map(event => <EventRow key={event.id} event={event} now={now} />)}</ul>
+      </details>}
+
+      {filtered.length === 0 && <div className="events-empty">
         <h2>{emptyText[filter].title}</h2>
         <p>{emptyText[filter].text}</p>
         {filter !== "tutti" ? <Link className="text-link" href="/eventi">Vedi tutti gli eventi →</Link> : <Link className="text-link" href="/cosa-faccio-oggi">Cosa faccio oggi? →</Link>}
@@ -90,7 +97,7 @@ export default async function EventsPage({ searchParams }: { searchParams?: Prom
       {!showAll && agenda.length > FIRST_PAGE && <p className="events-more"><Link href={moreHref}>Mostra altri {agenda.length - FIRST_PAGE} eventi</Link></p>}
 
       {seasons.length > 0 && <details className="events-season">
-        <summary>Mostre, stagioni e mercati in corso ({seasons.length})</summary>
+        <summary>Stagioni, corsi e mostre di più mesi ({seasons.length})</summary>
         <p>Appuntamenti che durano settimane o mesi.</p>
         <ul className="events-list">{seasons.map(event => <EventRow key={event.id} event={event} now={now} />)}</ul>
       </details>}

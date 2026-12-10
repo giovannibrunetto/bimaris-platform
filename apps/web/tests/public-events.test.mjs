@@ -61,3 +61,12 @@ test("quick filters: oggi, weekend, gratis, con bambini", () => {
   assert.deepEqual(applyEventFilter(events, "gratis", now).map(e => e.id), ["sat"]);
   assert.deepEqual(applyEventFilter(events, "bambini", now).map(e => e.id), ["kids"]);
 });
+
+test("card wording for festivals: started, not started, last day", () => {
+  const [last, future] = preparePublicEvents([
+    row("a", "Palcoscenico aperto", "2026-12-03T23:00:00Z", { endsAt: "2026-12-09T23:00:00Z", startPrecision: "date" }),
+    row("b", "Stagione concertistica", "2026-12-11T23:00:00Z", { endsAt: "2026-12-20T23:00:00Z", startPrecision: "date" }),
+  ], now);
+  assert.equal(cardWhen(last, now), "Ultimo giorno oggi");
+  assert.equal(cardWhen(future, now), "Dal sab 12 dic al lun 21 dic");
+});

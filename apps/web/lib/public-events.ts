@@ -154,6 +154,11 @@ export function preparePublicEvents<T extends PublicEventInput>(rows: T[], now: 
   return result;
 }
 
+/** Started before today and lasting several days: festivals, markets, short exhibitions. */
+export function isUnderWay(event: Pick<PublicEvent, "firstDay" | "lastDay">, now: Date = new Date()) {
+  return event.firstDay < romeToday(now) && event.lastDay !== event.firstDay;
+}
+
 export function isLongRunning(event: Pick<PublicEvent, "firstDay" | "lastDay">) {
   return daysBetween(event.firstDay, event.lastDay) > LONG_RUNNING_DAYS;
 }
@@ -173,7 +178,7 @@ export function weekendDays(now: Date = new Date()): string[] {
 }
 
 const freeWords = /\b(gratis|gratuit[aoie]|ingresso libero|ingresso gratuito|free entry|offerta libera)\b/i;
-const childWords = /(bambin|famigli|ragazz|kids|bimb|piccol|giostr|circo|burattin|pupi|fiab|animazione|ludic|presepe vivente)/i;
+const childWords = /(bambin|famigli|ragazz|kids|bimb|piccol|giostr|burattin|pupi|fiab|animazione|ludic|presepe vivente)/i;
 
 export function isFree(event: Pick<PublicEvent, "price" | "title" | "description">) {
   return event.price === 0 || freeWords.test(`${event.title} ${event.description ?? ""}`);
@@ -228,7 +233,8 @@ export function dayHeadingLabel(day: string, now: Date = new Date()) {
   const today = romeToday(now);
   if (day === today) return "Oggi";
   if (day === addDays(today, 1)) return "Domani";
-  return dayHeading.format(new Date(`${day}T12:00:00Z`));
+  const label = dayHeading.format(new Date(`${day}T12:00:00Z`));
+  return day.slice(0, 4) === today.slice(0, 4) ? label : `${label} ${day.slice(0, 4)}`;
 }
 
 /** Short place for cards: the first part of the address, without the province. */
@@ -241,8 +247,10 @@ export function shortPlace(location: string | null | undefined) {
 /** Short time line for a card listed under its day heading: «alle 20:30», «fino a dom 13 dic», or nothing. */
 export function cardWhen(event: Pick<PublicEvent, "startsAt" | "endsAt" | "dateOnly" | "firstDay" | "lastDay">, now: Date = new Date()) {
   if (event.lastDay !== event.firstDay) {
+    const today = romeToday(now);
     const end = dayShort.format(new Date(event.endsAt as string));
-    return event.firstDay < romeToday(now) ? `In corso, fino a ${end}` : `Fino a ${end}`;
+    if (event.lastDay === today) return "Ultimo giorno oggi";
+    return event.firstDay < today ? `In corso, fino a ${end}` : `Dal ${dayShort.format(new Date(event.startsAt))} al ${end}`;
   }
   if (event.dateOnly) return "";
   const start = new Date(event.startsAt);

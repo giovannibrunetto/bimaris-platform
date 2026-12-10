@@ -1,8 +1,7 @@
 /* BIMARIS — public agenda: short list, quick filters, readable on a phone. */
 .events-page { max-width: 880px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 32px) 48px; }
 
-.events-filters { display: flex; gap: 8px; overflow-x: auto; padding: 16px 0 12px; scrollbar-width: none; }
-.events-filters::-webkit-scrollbar { display: none; }
+.events-filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 0 12px; }
 .events-filters a {
   flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px;
   border: 1px solid #bda47d; border-radius: 999px; background: #fffdf9; color: #15383b;
@@ -77,3 +76,6 @@
   .event-row { padding: 12px 14px; }
   .events-day { margin-top: 22px; }
 }
+.events-season.events-underway { margin-top: 14px; padding: 4px 14px 12px; border: 1px solid #bda47d; border-radius: 14px; background: #fffdf9; }
+.events-underway .events-list { margin-top: 6px; }
+.events-season summary::marker { color: #87612e; }
