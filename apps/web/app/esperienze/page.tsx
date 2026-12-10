@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ExperienceExplorer } from "@/components/ExperienceExplorer";
 import { getPublishedExperiences } from "@/data/live";
 import { getPublishedAppointments } from "@/data/public-appointments";
 import { experienceCategories, isExperienceCategory } from "@/lib/experience-categories";
+import { cardWhen, dayHeadingLabel, isLongRunning, listingDay, shortPlace } from "@/lib/public-events";
 import "./experience-categories.css";
 
 export const dynamic = "force-dynamic";
@@ -17,20 +19,18 @@ export const metadata: Metadata = {
 const views = [
   { value: "tutti", label: "Tutti", href: "/esperienze" },
   { value: "esperienze", label: "Esperienze", href: "/esperienze?tipo=esperienze" },
-  { value: "appuntamenti", label: "Appuntamenti", href: "/esperienze?tipo=appuntamenti" },
+  { value: "appuntamenti", label: "Eventi", href: "/eventi" },
 ] as const;
 
-const appointmentDate = new Intl.DateTimeFormat("it-IT", {
-  dateStyle: "long",
-  timeStyle: "short",
-  timeZone: "Europe/Rome",
-});
-const appointmentPrice = new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" });
+/** Events shown here before «Vedi tutti gli eventi»: the full agenda lives on /eventi. */
+const APPOINTMENT_PREVIEW = 6;
 
 export default async function ExperiencesPage({ searchParams }: {
   searchParams?: Promise<{ categoria?: string; tipo?: string }>;
 }) {
   const params = await searchParams;
+  // The events agenda has its own page, with quick filters.
+  if (params?.tipo === "appuntamenti") redirect("/eventi");
   const initialCategory = isExperienceCategory(params?.categoria) ? params.categoria : "all";
   const selected = views.find(view => view.value === params?.tipo)?.value
     ?? (initialCategory === "all" ? "tutti" : "esperienze");
@@ -40,6 +40,8 @@ export default async function ExperiencesPage({ searchParams }: {
     showExperiences ? getPublishedExperiences() : Promise.resolve([]),
     showAppointments ? getPublishedAppointments() : Promise.resolve([]),
   ]);
+  const now = new Date();
+  const nextAppointments = appointments.filter(item => !isLongRunning(item)).slice(0, APPOINTMENT_PREVIEW);
   const availableCategories = new Set(experiences.map(experience => experience.category));
 
   return (
@@ -58,24 +60,24 @@ export default async function ExperiencesPage({ searchParams }: {
       </nav>
 
       {showAppointments && (
-        <section className={`section experience-catalogue-section${appointments.length === 0 ? " experience-appointments-empty" : ""}`} aria-labelledby="public-appointments-heading">
+        <section className={`section experience-catalogue-section${nextAppointments.length === 0 ? " experience-appointments-empty" : ""}`} aria-labelledby="public-appointments-heading">
           <div className="section-head">
-            <h2 id="public-appointments-heading">Appuntamenti</h2>
-            {appointments.length > 0 && <p>Eventi da fonti esterne, verificati prima della pubblicazione.</p>}
+            <h2 id="public-appointments-heading">Prossimi eventi</h2>
+            {nextAppointments.length > 0 && <p>Concerti, teatro, feste ed escursioni dei prossimi giorni.</p>}
           </div>
-          {appointments.length === 0 ? <p>Nessun appuntamento in programma.</p> : (
+          {nextAppointments.length === 0 ? <p>Nessun evento in programma.</p> : (
             <div className="cards">
-              {appointments.map(item => <article className="card" key={item.id}>
+              {nextAppointments.map(item => <article className="card card-hit-area" key={item.id}>
                 <div className="card-body">
-                  <p><time dateTime={item.startsAt}>{appointmentDate.format(new Date(item.startsAt))}</time></p>
+                  <p><strong>{dayHeadingLabel(listingDay(item, now), now)}</strong>{cardWhen(item, now) ? ` · ${cardWhen(item, now)}` : ""}</p>
                   <h3>{item.title}</h3>
-                  {item.location && <p>{item.location}</p>}
-                  {item.price !== null && <p>{appointmentPrice.format(item.price)}</p>}
-                  {item.sourceUrl && <a className="text-link" href={item.sourceUrl} target="_blank" rel="noopener noreferrer">Fonte originale ↗</a>}
+                  {shortPlace(item.location) && <p>{shortPlace(item.location)}</p>}
+                  <Link className="text-link card-primary-link" href={`/eventi/${item.id}`} aria-label={`Apri ${item.title}`}>Apri l&apos;evento →</Link>
                 </div>
               </article>)}
             </div>
           )}
+          <div className="actions"><Link className="button" href="/eventi">Vedi tutti gli eventi →</Link></div>
         </section>
       )}
 

@@ -114,6 +114,9 @@ export default async function AdminEventReview({ params, searchParams }: { param
   if (error) throw new Error("Impossibile caricare la scheda dell'evento");
   if (!data) notFound();
   const event = data as EventRow;
+  // Visitor reports from the public event page («Segnala un errore»).
+  const { data: reports } = await db.from("contact_messages").select("id,message,email,created_at")
+    .eq("subject", `Segnalazione evento [${id}]`).order("created_at", { ascending: false }).limit(20);
   const source = sourceLink(event.source_url);
   const place = event.location?.trim();
   const territory = relationName(event.territories);
@@ -145,6 +148,10 @@ export default async function AdminEventReview({ params, searchParams }: { param
     <section className="admin-events__body">
       <div className="admin-events__container admin-events__container--detail">
         {notice && <p role={status === "edited" || status?.startsWith("update_") ? "status" : "alert"} className={`admin-alert ${status === "edited" || status?.startsWith("update_") ? "admin-alert--ok" : "admin-alert--error"}`}>{notice}</p>}
+        {(reports ?? []).length > 0 && <section role="status" className="admin-alert admin-alert--warn" aria-labelledby="visitor-reports-heading">
+          <strong id="visitor-reports-heading">Segnalazioni dei visitatori ({reports!.length})</strong>
+          <ul>{reports!.map(report => <li key={report.id}>{formatRomeWhen(report.created_at, { dateStyle: "short", timeStyle: "short" })} · <span style={{ whiteSpace: "pre-line" }}>{report.message}</span>{report.email ? ` · risposta a ${report.email}` : ""}</li>)}</ul>
+        </section>}
         <article className="admin-events__card admin-events__detail">
           <span className="admin-events__eyebrow">{stateLabel}</span>
           {(dups.length > 0 || event.metadata?.mai_disappeared || pendingUpdate) && <div className="admin-flags" style={{ marginTop: 10 }}>
@@ -153,7 +160,7 @@ export default async function AdminEventReview({ params, searchParams }: { param
             {pendingUpdate && <span className="admin-flag admin-flag--info">Modificato dalla fonte</span>}
           </div>}
           {dups.length > 0 && <div role="status" className="admin-alert admin-alert--warn" style={{ marginTop: 12 }}>
-            <strong>Possibile doppione.</strong> Lo stesso giorno c&apos;è un appuntamento con parole simili nel titolo. Aprilo e confronta: se è lo stesso, scarta questo. Nulla viene unito o nascosto in automatico.
+            <strong>Possibile doppione.</strong> Lo stesso giorno c&apos;è un appuntamento con parole simili nel titolo. Aprilo e confronta: se è lo stesso, scarta questo. Nulla viene unito in automatico; sul sito pubblico, se entrambi sono pubblicati, i visitatori vedono una sola copia (quella con l&apos;orario).
             <ul>{dups.map((d) => <li key={d.id}><a href={`/admin/eventi/${encodeURIComponent(d.id)}`}>{d.title ?? d.id}</a>{d.published ? " (già pubblicato)" : ""}{d.source ? ` · ${d.source.split(":").pop()}` : ""}</li>)}</ul>
           </div>}
           {event.metadata?.mai_disappeared && <p role="status" className="admin-alert admin-alert--warn" style={{ marginTop: 12 }}>L&apos;ultima lettura completa della fonte non contiene più questo appuntamento. Potrebbe essere stato annullato: verifica sulla fonte prima di pubblicarlo o, se è pubblicato, valuta di ritirarlo.</p>}

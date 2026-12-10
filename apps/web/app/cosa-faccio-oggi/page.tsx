@@ -18,7 +18,7 @@ return <main className="discovery-page">{!complete?<section className="discovery
  <div className="discovery-follow-up">
   <nav aria-label="Continua a esplorare">
    <Link href="/mappa">Esplora luoghi sulla mappa</Link>
-   <Link href="/esperienze?tipo=appuntamenti">Vedi gli appuntamenti</Link>
+   <Link href="/eventi?filtro=oggi">Vedi gli eventi di oggi</Link>
   </nav>
   {!isSignedIn&&<section className="discovery-registration" aria-labelledby="discovery-registration-title">
    <div>

@@ -73,6 +73,10 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
       .eq("verification_status", "verified").eq("published", false).order("starts_at", { ascending: true }).limit(QUEUE_LIMIT),
   ]);
   if (error || approvedError) throw new Error("Impossibile caricare le code degli eventi");
+  // Latest visitor reports from the public pages («Segnala un errore», «Segnala un evento»).
+  const { data: reportData } = await db.from("contact_messages").select("id,subject,message,created_at")
+    .or('subject.like."Segnalazione evento [*",subject.eq."Evento mancante"').order("created_at", { ascending: false }).limit(10);
+  const reports = (reportData ?? []).map(report => ({ ...report, eventId: /\[([0-9a-f-]{36})\]/i.exec(report.subject ?? "")?.[1] ?? null }));
   const rows = (data ?? []) as Row[];
   const approvedRows = (approvedData ?? []) as Row[];
   const total = count ?? rows.length;
@@ -88,6 +92,10 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
       <div className="admin-events__container">
         {status && notifications[status] && <p role="status" className="admin-events__notice">{notifications[status]}</p>}
         {expired !== null && <p role="status" className="admin-events__notice">{expired === 0 ? "Nessun evento passato da archiviare." : `${expired} ${expired === 1 ? "evento passato è stato archiviato" : "eventi passati sono stati archiviati"} come scartati. Il MAI non li riproporrà.`}</p>}
+        {reports.length > 0 && <details className="admin-events__card" style={{ marginBottom: 16 }}>
+          <summary><strong>Segnalazioni dei visitatori ({reports.length} più recenti)</strong></summary>
+          <ul>{reports.map(report => <li key={report.id}>{new Date(report.created_at).toLocaleDateString("it-IT", { timeZone: "Europe/Rome" })} · {report.eventId ? <Link href={`/admin/eventi/${report.eventId}`}>Evento segnalato</Link> : "Evento mancante"}: <span style={{ whiteSpace: "pre-line" }}>{report.message}</span></li>)}</ul>
+        </details>}
         <nav className="admin-events__filters" aria-label="Filtra per origine">
           {Object.entries(ORIGINS).map(([key, label]) => <Link key={key} href={key === "tutti" ? "/admin/eventi#pending-events" : `/admin/eventi?origine=${key}#pending-events`} aria-current={key === origin ? "page" : undefined}>{label}</Link>)}
         </nav>
