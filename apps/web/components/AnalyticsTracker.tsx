@@ -26,10 +26,9 @@ export function AnalyticsTracker() {
       return;
     }
 
-    if (/^\/esperienze\/[^/]+$/.test(pathname)) {
-      track("experience_view", { slug: slugFromPath(pathname) });
-      return;
-    }
+    // /esperienze/[slug]: experience_view is sent by ExperienceDetailActions,
+    // with the operator attribution, so it is not sent a second time here.
+    if (/^\/esperienze\/[^/]+$/.test(pathname)) return;
 
     if (/^\/itinerari\/[^/]+$/.test(pathname)) {
       track("itinerary_view", { slug: slugFromPath(pathname) });
