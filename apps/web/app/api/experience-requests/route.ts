@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
-import { sendExperienceRequestConfirmation, sendExperienceRequestMail } from "@/lib/experience-request-email";
+import { deliverExperienceRequest } from "@/lib/experience-request-delivery";
+import { sendExperienceRequestConfirmation } from "@/lib/experience-request-email";
 import { createServiceClient } from "@/lib/supabase/server";
 
 function text(value: unknown, max: number) {
@@ -33,7 +34,7 @@ function partySize(value: unknown) {
 
 type ExperienceRow = {
   id: string; slug: string; name: string; published: boolean | null;
-  operator: { id: string; slug: string; name: string; email: string | null; published: boolean | null; selection_status: string | null } | null;
+  operator: { id: string; slug: string; name: string; published: boolean | null; selection_status: string | null } | null;
 };
 
 export async function POST(request: NextRequest) {
@@ -68,7 +69,7 @@ export async function POST(request: NextRequest) {
 
   const { data, error: readError } = await db
     .from("experiences")
-    .select("id,slug,name,published,operator:operators!experiences_operator_id_fkey(id,slug,name,email,published,selection_status)")
+    .select("id,slug,name,published,operator:operators!experiences_operator_id_fkey(id,slug,name,published,selection_status)")
     .eq("slug", slug)
     .maybeSingle();
   const experience = data as unknown as ExperienceRow | null;
@@ -95,23 +96,8 @@ export async function POST(request: NextRequest) {
     .single();
   if (insertError || !inserted) return NextResponse.json({ ok: false, error: "write_failed" }, { status: 500 });
 
-  const operatorEmail = operator.email?.trim();
-  if (operatorEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(operatorEmail)) {
-    const mail = await sendExperienceRequestMail({
-      to: operatorEmail,
-      operatorName: operator.name,
-      operatorSlug: operator.slug,
-      experienceName: experience.name,
-      experienceSlug: experience.slug,
-      visitorName,
-      visitorEmail,
-      visitorPhone,
-      preferredDate,
-      partySize: people,
-      message,
-    });
-    if (mail.sent) await db.from("experience_requests").update({ mail_sent: true }).eq("id", inserted.id);
-  }
+  // Sends to the operator (copy to BIMARIS), or alerts BIMARIS when the operator has no address; failures are retried by the hourly cron.
+  await deliverExperienceRequest(db, inserted.id);
 
   // Short receipt to the person who asked; a failure here never blocks the request.
   await sendExperienceRequestConfirmation({

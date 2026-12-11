@@ -13,6 +13,7 @@ export type MailInput = {
   html: string;
   text?: string;
   replyTo?: string;
+  bcc?: string;
   // Optional dedicated mailbox (e.g. for experience requests); falls back to the default sender when not fully configured.
   sender?: { user?: string; pass?: string };
 };
@@ -40,12 +41,14 @@ async function sendViaSmtp(input: MailInput, user: string, pass: string): Promis
     const result = await transport.sendMail({
       from: { name: SENDER_NAME, address: user },
       to: input.to,
+      bcc: input.bcc,
       replyTo: input.replyTo,
       subject: input.subject,
       html: input.html,
       text: input.text,
     });
-    if (result.accepted.length !== 1) throw new Error("SMTP recipient not accepted");
+    const accepted = (result.accepted as (string | { address: string })[]).map(a => (typeof a === "string" ? a : a.address).toLowerCase());
+    if (!accepted.includes(input.to.toLowerCase())) throw new Error("SMTP recipient not accepted");
     return { sent: true, via: "smtp" };
   } catch (error) {
     const code = (error as { code?: unknown } | null)?.code;
@@ -62,7 +65,7 @@ async function sendViaResend(input: MailInput, apiKey: string): Promise<MailResu
     method: "POST",
     signal: AbortSignal.timeout(5000),
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to: [input.to], subject: input.subject, html: input.html, text: input.text, ...(input.replyTo ? { reply_to: input.replyTo } : {}) }),
+    body: JSON.stringify({ from, to: [input.to], subject: input.subject, html: input.html, text: input.text, ...(input.replyTo ? { reply_to: input.replyTo } : {}), ...(input.bcc ? { bcc: [input.bcc] } : {}) }),
   }).catch(error => {
     console.error("BIMARIS mail Resend request failed", error);
     return null;

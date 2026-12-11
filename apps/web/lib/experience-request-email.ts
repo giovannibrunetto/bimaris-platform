@@ -5,6 +5,8 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || process.env.PUBLIC_SITE_URL
 // Dedicated mailbox for experience requests (chosen: info@bimarisnet.it). Without its password the default BIMARIS sender is used.
 const REQUESTS_USER = process.env.BIMARIS_REQUESTS_SMTP_USER || "info@bimarisnet.it";
 const REQUESTS_PASS = process.env.BIMARIS_REQUESTS_SMTP_PASSWORD;
+// Every request is also copied (hidden) to this BIMARIS mailbox, and delivery alerts go here.
+export const REQUESTS_COPY_TO = process.env.BIMARIS_REQUESTS_COPY_TO || "info@bimarisnet.it";
 
 export type ExperienceRequestMail = {
   to: string;
@@ -69,6 +71,23 @@ export async function sendExperienceRequestMail(input: ExperienceRequestMail): P
     subject,
     html,
     text,
+    replyTo: input.visitorEmail,
+    bcc: input.to.toLowerCase() === REQUESTS_COPY_TO.toLowerCase() ? undefined : REQUESTS_COPY_TO,
+    sender: { user: REQUESTS_USER, pass: REQUESTS_PASS },
+  });
+}
+
+// Alert to BIMARIS when a request could not reach the operator (no address, or 24 hours of failed attempts).
+export async function sendExperienceRequestAlert(input: Omit<ExperienceRequestMail, "to"> & { operatorEmail: string | null; reason: "no-address" | "failed" }): Promise<MailResult> {
+  const { html: requestHtml, text: requestText } = buildExperienceRequestMail({ ...input, to: input.operatorEmail ?? "" });
+  const why = input.reason === "no-address"
+    ? `L'attività «${input.operatorName}» non ha un indirizzo email valido: la richiesta non le è stata inviata.`
+    : `Non siamo riusciti a inviare la richiesta a ${input.operatorEmail ?? "l'attività"} per 24 ore.`;
+  return sendBimarisMail({
+    to: REQUESTS_COPY_TO,
+    subject: `BIMARIS · Richiesta NON consegnata a ${input.operatorName}`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto"><p style="background:#fdecea;padding:12px;border-radius:8px"><strong>${escapeHtml(why)}</strong> Avvisa tu l'operatore o rispondi direttamente al cliente.</p></div>${requestHtml}`,
+    text: `${why} Avvisa tu l'operatore o rispondi direttamente al cliente.\n\n${requestText}`,
     replyTo: input.visitorEmail,
     sender: { user: REQUESTS_USER, pass: REQUESTS_PASS },
   });
