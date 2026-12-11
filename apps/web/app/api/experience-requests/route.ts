@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkApiRateLimit } from "@/lib/api-rate-limit";
-import { sendExperienceRequestMail } from "@/lib/experience-request-email";
+import { sendExperienceRequestConfirmation, sendExperienceRequestMail } from "@/lib/experience-request-email";
 import { createServiceClient } from "@/lib/supabase/server";
 
 function text(value: unknown, max: number) {
@@ -112,6 +112,17 @@ export async function POST(request: NextRequest) {
     });
     if (mail.sent) await db.from("experience_requests").update({ mail_sent: true }).eq("id", inserted.id);
   }
+
+  // Short receipt to the person who asked; a failure here never blocks the request.
+  await sendExperienceRequestConfirmation({
+    to: visitorEmail,
+    visitorName,
+    operatorName: operator.name,
+    experienceName: experience.name,
+    experienceSlug: experience.slug,
+    preferredDate,
+    partySize: people,
+  });
 
   // The request is saved even if the mail fails: the operator always finds it in the Area Operatore.
   return NextResponse.json({ ok: true });

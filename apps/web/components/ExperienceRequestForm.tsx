@@ -65,7 +65,7 @@ export function ExperienceRequestForm({ experience }: { experience: Experience }
   if (sent) {
     return <div className="experience-request experience-request--sent" role="status">
       <strong>Richiesta inviata</strong>
-      <p>{experience.operatorName} riceverà la tua richiesta e ti risponderà all’indirizzo email che hai indicato.</p>
+      <p>{experience.operatorName} riceverà la tua richiesta e ti risponderà all’indirizzo email che hai indicato. Ti abbiamo mandato una breve conferma.</p>
     </div>;
   }
 
