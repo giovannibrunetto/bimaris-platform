@@ -22,6 +22,7 @@ export function intlLocale(lang: Lang) {
 export const chromeText = {
   it: {
     events: "Eventi",
+    experiences: "Esperienze da prenotare",
     explore: "Esplora",
     map: "Mappa",
     culture: "Cultura",
@@ -46,6 +47,7 @@ export const chromeText = {
   },
   en: {
     events: "Events",
+    experiences: "Bookable experiences",
     explore: "Explore",
     map: "Map",
     culture: "Culture",
@@ -69,6 +71,30 @@ export const chromeText = {
     language: "Language",
   },
 } as const satisfies Record<Lang, Record<string, string>>;
+
+/** Events vs experiences: one line each, shown in the home page and at the top of the two pages. */
+export const offerText = {
+  it: {
+    chooseTitle: "Eventi o esperienze?",
+    eventsTitle: "Eventi",
+    eventsLead: "Cosa succede a Messina in una data precisa: feste, concerti, sagre.",
+    allEvents: "Tutti gli eventi",
+    experiencesTitle: "Esperienze da prenotare",
+    experiencesLead: "Attività da prenotare con un operatore locale: escursioni, tour, laboratori.",
+    allExperiences: "Vedi tutte le esperienze",
+    bothTitle: "Esperienze ed eventi",
+  },
+  en: {
+    chooseTitle: "Events or experiences?",
+    eventsTitle: "Events",
+    eventsLead: "What is happening in Messina on a specific date: festivals, concerts, food fairs.",
+    allEvents: "All events",
+    experiencesTitle: "Bookable experiences",
+    experiencesLead: "Activities to book with a local operator: excursions, tours, workshops.",
+    allExperiences: "See all experiences",
+    bothTitle: "Experiences and events",
+  },
+} as const;
 
 /** Cookie banner. */
 export const consentText = {

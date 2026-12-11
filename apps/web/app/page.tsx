@@ -5,7 +5,7 @@ import { isPrelaunchEnabled } from "@/lib/prelaunch-mode";
 import { getPublishedAppointments, type PublicAppointment } from "@/data/public-appointments";
 import { applyEventFilter, cardWhen, dayHeadingLabel, isLongRunning, listingDay, shortPlace, weekendDays } from "@/lib/public-events";
 import { getLang } from "@/lib/i18n-server";
-import { homeText, type Lang } from "@/lib/i18n";
+import { homeText, offerText, type Lang } from "@/lib/i18n";
 import "./home-journey-v2.css";
 import "./home-dual-entry.css";
 
@@ -44,6 +44,7 @@ export default async function Home() {
   const now = new Date();
   const lang = await getLang();
   const t = homeText[lang];
+  const o = offerText[lang];
   const picks = await homeEvents(now, lang);
 
   return (
@@ -60,6 +61,30 @@ export default async function Home() {
           </div>
           <SearchForm placeholder={t.searchPlaceholder} buttonLabel={t.searchButton} label={t.searchLabel} />
           {t.todayCta && <Link className="home-discovery-today" href="/cosa-faccio-oggi">{t.todayCta} <span aria-hidden="true">→</span></Link>}
+        </div>
+      </section>
+
+      <section className="home-explore home-offer" aria-labelledby="home-offer-title">
+        <div className="home-explore-inner">
+          <header className="home-explore-heading">
+            <h2 id="home-offer-title">{o.chooseTitle}</h2>
+          </header>
+          <ul className="home-explore-grid home-offer-grid">
+            <li>
+              <Link className="home-explore-card" href="/eventi">
+                <h3>{o.eventsTitle}</h3>
+                <p>{o.eventsLead}</p>
+                <span className="home-explore-action">{o.allEvents} <span aria-hidden="true">→</span></span>
+              </Link>
+            </li>
+            <li>
+              <Link className="home-explore-card" href="/esperienze?tipo=esperienze">
+                <h3>{o.experiencesTitle}</h3>
+                <p>{o.experiencesLead}</p>
+                <span className="home-explore-action">{o.allExperiences} <span aria-hidden="true">→</span></span>
+              </Link>
+            </li>
+          </ul>
         </div>
       </section>
 
