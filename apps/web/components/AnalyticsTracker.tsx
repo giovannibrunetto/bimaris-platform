@@ -22,7 +22,7 @@ export function AnalyticsTracker() {
     }
 
     if (/^\/operatori\/[^/]+$/.test(pathname) && pathname !== "/operatori/candidatura") {
-      track("operator_view", { slug: slugFromPath(pathname) });
+      track("operator_view", { slug: slugFromPath(pathname), operator_id: slugFromPath(pathname), source_type: "operator", action_type: "view" });
       return;
     }
 

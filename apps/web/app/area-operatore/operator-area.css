@@ -609,3 +609,6 @@
   .operator-profile-overview--summary .operator-profile-overview__item { padding:10px 0; }
   .operator-profile-more .operator-profile-overview__item { padding:10px 0; }
 }
+
+.operator-impact__note{margin:12px 0 0;font-size:12px;line-height:1.45;color:#6f665b}
+.operator-area-shell .operator-impact__note{color:inherit;opacity:.8}
