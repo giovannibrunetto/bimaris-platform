@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { offerText } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n-server";
 import { redirect } from "next/navigation";
 import { ExperienceExplorer } from "@/components/ExperienceExplorer";
 import { getPublishedExperiences } from "@/data/live";
@@ -29,6 +31,7 @@ export default async function ExperiencesPage({ searchParams }: {
   searchParams?: Promise<{ categoria?: string; tipo?: string }>;
 }) {
   const params = await searchParams;
+  const offer = offerText[await getLang()];
   // The events agenda has its own page, with quick filters.
   if (params?.tipo === "appuntamenti") redirect("/eventi");
   const initialCategory = isExperienceCategory(params?.categoria) ? params.categoria : "all";
@@ -47,8 +50,9 @@ export default async function ExperiencesPage({ searchParams }: {
   return (
     <>
       <section className="ux-brand-05-hero ux-brand-05-hero--compact">
-        <h1>Esperienze ed eventi</h1>
-        <p>Trova attività proposte dagli operatori BIMARIS ed eventi verificati a Messina e provincia.</p>
+        <h1>{selected === "esperienze" ? offer.experiencesTitle : offer.bothTitle}</h1>
+        <p>{offer.experiencesLead}</p>
+        {selected !== "esperienze" && <p>{offer.eventsLead}</p>}
       </section>
 
       <nav className="section experience-catalogue-nav" aria-label="Tipo di proposta">

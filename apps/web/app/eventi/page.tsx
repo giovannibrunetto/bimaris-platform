@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { offerText } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n-server";
 import { getPublishedAppointments, type PublicAppointment } from "@/data/public-appointments";
 import { EventReportForm } from "@/components/EventReportForm";
 import {
@@ -46,6 +48,7 @@ function EventRow({ event, now }: { event: PublicAppointment; now: Date }) {
 }
 
 export default async function EventsPage({ searchParams }: { searchParams?: Promise<{ filtro?: string; mostra?: string }> }) {
+  const offer = offerText[await getLang()];
   const params = await searchParams;
   const filter: EventFilter = isEventFilter(params?.filtro) ? params.filtro : "tutti";
   const showAll = params?.mostra === "tutti";
@@ -69,8 +72,8 @@ export default async function EventsPage({ searchParams }: { searchParams?: Prom
 
   return <>
     <section className="ux-brand-05-hero ux-brand-05-hero--compact">
-      <h1>Eventi</h1>
-      <p>Cosa succede a Messina e provincia, giorno per giorno.</p>
+      <h1>{offer.eventsTitle}</h1>
+      <p>{offer.eventsLead}</p>
     </section>
     <div className="events-page">
       <nav className="events-filters" aria-label="Filtra gli eventi">

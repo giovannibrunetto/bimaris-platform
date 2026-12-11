@@ -13,6 +13,7 @@ type ChromeText = (typeof chromeText)[Lang];
 
 const primaryLinks = (t: ChromeText) => [
   { href: "/eventi", label: t.events },
+  { href: "/esperienze?tipo=esperienze", label: t.experiences },
   { href: "/#esplora", label: t.explore },
   { href: "/mappa", label: t.map },
 ];
@@ -20,6 +21,7 @@ const primaryLinks = (t: ChromeText) => [
 // Menu del telefono: è già chiuso dietro «Menu», quindi tiene tutte le sezioni.
 const mobileSectionLinks = (t: ChromeText) => [
   { href: "/eventi", label: t.events },
+  { href: "/esperienze?tipo=esperienze", label: t.experiences },
   { href: "/cultura", label: t.culture },
   { href: "/storie-miti-leggende", label: t.myths },
   { href: "/borghi", label: t.villages },
@@ -32,7 +34,8 @@ const utilityLinks = (t: ChromeText) => [
 ];
 
 function isCurrentPath(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`);
+  const path = href.split("?")[0];
+  return pathname === path || pathname.startsWith(`${path}/`);
 }
 
 export function Header() {
