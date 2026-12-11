@@ -5,7 +5,12 @@ import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import PasswordAccess from "./PasswordAccess";
 import SignInShell from "./SignInShell";
 
-export default function AccessGateway({operatorDestination}:{operatorDestination?:string}){
+const GATEWAY_ERRORS={
+ operatore:{title:"Questo account non è collegato a nessuna attività",text:"L'accesso con Google è riuscito, ma l'account con cui sei entrato non risulta associato a un'attività BIMARIS. Se hai già un'attività in rete, entra con l'email che hai indicato nella candidatura; altrimenti puoi proporla qui sotto."},
+ accesso:{title:"Accesso non completato",text:"Non è stato possibile completare l'accesso. Riprova; se il problema continua, scrivici."},
+} as const;
+
+export default function AccessGateway({operatorDestination,error}:{operatorDestination?:string;error?:keyof typeof GATEWAY_ERRORS}){
  const [operatorEmail,setOperatorEmail]=useState("");
  const [operatorMessage,setOperatorMessage]=useState("");
  const [operatorMessageError,setOperatorMessageError]=useState(false);
@@ -72,6 +77,7 @@ export default function AccessGateway({operatorDestination}:{operatorDestination
  </SignInShell>;
 
  return <><section className="ux-brand-05-hero ux-brand-05-hero--compact"><h1>Come vuoi usare BIMARIS?</h1><p>Scegli se accedere come utente o come operatore.</p></section><div className="container access-gateway">
+  {error&&<div className="access-gateway-error" role="alert"><strong>{GATEWAY_ERRORS[error].title}</strong><p>{GATEWAY_ERRORS[error].text}</p></div>}
   <div className="access-gateway-grid">
    <section className="card access-gateway-card">
     <div><div className="kicker">Per te</div><h2>Utente</h2><p>Salva luoghi ed esperienze, costruisci il tuo BIMARIS e ricevi suggerimenti più vicini ai tuoi interessi.</p></div>
@@ -91,6 +97,8 @@ export default function AccessGateway({operatorDestination}:{operatorDestination
   <style jsx global>{`
    .access-gateway-card .operator-entry-actions{margin:18px 0 0}
    .access-gateway-card .operator-entry-toggle{width:100%;min-height:48px;border-radius:14px}
+   .access-gateway-error{margin:0 0 24px;padding:16px 20px;border-radius:14px;background:#fff4e5;border:1px solid #e6b35c;color:#4a2f00}
+   .access-gateway-error p{margin:6px 0 0}
   `}</style>
 </>;
 }
