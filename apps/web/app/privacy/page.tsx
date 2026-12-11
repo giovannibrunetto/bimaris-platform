@@ -11,6 +11,8 @@ export default function PrivacyPage(){
         <p>I dati raccolti con questo modulo non vengono utilizzati automaticamente per newsletter, marketing o comunicazioni promozionali.</p>
         <h2>Dati trattati</h2>
         <p>Per la manifestazione d'interesse vengono richiesti nome dell'attività, categoria, comune o località, nome del referente, indirizzo email e interesse dichiarato verso BIMARIS. Non è necessario indicare l'indirizzo completo dell'attività. Il modulo non richiede coordinate geografiche, Google Place ID, numero di telefono o sito/social.</p>
+        <h2>Richieste agli operatori</h2>
+        <p>Quando chiedi informazioni o disponibilità dalla scheda di un’esperienza, BIMARIS registra nome, email, eventuale telefono, data, numero di persone e messaggio e li inoltra all’operatore che propone l’esperienza, solo perché possa risponderti. L’operatore li vede anche nella propria area riservata. Queste richieste sono cancellate automaticamente dopo dodici mesi e non vengono usate per newsletter o comunicazioni promozionali.</p>
         <h2>Base giuridica</h2>
         <p>La base giuridica applicabile al trattamento sarà indicata nella versione definitiva dell'informativa dopo la verifica giuridica richiesta prima del lancio pubblico. La presa visione dell'informativa nel modulo non costituisce consenso a finalità di marketing.</p>
         <h2>Fornitori tecnici e trasferimenti</h2>

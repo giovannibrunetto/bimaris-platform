@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExperienceDetailActions } from "@/components/ExperienceDetailActions";
+import { ExperienceRequestForm } from "@/components/ExperienceRequestForm";
 import { SaveToCollectionButton } from "@/components/SaveToCollectionButton";
 import { UserBehaviorSignal } from "@/components/UserBehaviorSignal";
 import { getPublishedExperienceBySlug, getPublishedExperiencePartners, getPublishedFoodProductsByExperienceId } from "@/data/live";
@@ -45,7 +46,7 @@ const taxonomy=[...(experience.interestNames??[]),...(experience.activityNames??
       )}
     </div>
     <div className="experience-summary-content">
-    <aside className="detail-panel experience-info-panel"><ul className="list">{experience.duration&&<li><strong>Durata</strong><br/>{experience.duration}</li>}{experience.priceFrom!=null&&<li><strong>Prezzo indicativo</strong><br/>Da € {experience.priceFrom}</li>}<li><strong>Territorio</strong><br/>{experience.location}</li>{experience.meetingPoint&&<li><strong>Punto di incontro</strong><br/>{experience.meetingPoint}</li>}</ul>{experience.bookingNote&&<p className="muted experience-booking-note">{experience.bookingNote}</p>}<div className="experience-summary-actions"><ExperienceDetailActions experience={experience}/><SaveToCollectionButton itemType="experience" itemId={experience.slug} interestKey={interestKey}/></div></aside>
+    <aside className="detail-panel experience-info-panel"><ul className="list">{experience.duration&&<li><strong>Durata</strong><br/>{experience.duration}</li>}{experience.priceFrom!=null&&<li><strong>Prezzo indicativo</strong><br/>Da € {experience.priceFrom}</li>}<li><strong>Territorio</strong><br/>{experience.location}</li>{experience.meetingPoint&&<li><strong>Punto di incontro</strong><br/>{experience.meetingPoint}</li>}</ul>{experience.bookingNote&&<p className="muted experience-booking-note">{experience.bookingNote}</p>}<div className="experience-summary-actions"><ExperienceDetailActions experience={experience}/><SaveToCollectionButton itemType="experience" itemId={experience.slug} interestKey={interestKey}/></div><ExperienceRequestForm experience={experience}/></aside>
     <div className="experience-summary-description">
       <h2 className="experience-detail-title">Cosa vivrai</h2>
       <p className="experience-detail-copy">{experience.description}</p>
