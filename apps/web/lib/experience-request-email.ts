@@ -73,3 +73,44 @@ export async function sendExperienceRequestMail(input: ExperienceRequestMail): P
     sender: { user: REQUESTS_USER, pass: REQUESTS_PASS },
   });
 }
+
+export type ExperienceRequestConfirmation = {
+  to: string;
+  visitorName: string;
+  operatorName: string;
+  experienceName: string;
+  experienceSlug: string;
+  preferredDate: string | null;
+  partySize: number | null;
+};
+
+// Short receipt for the person who sent the form. It deliberately does not repeat the free-text message,
+// so the public form cannot be used to send arbitrary text to arbitrary addresses through BIMARIS.
+export function buildExperienceRequestConfirmation(input: ExperienceRequestConfirmation) {
+  const page = `${SITE_URL}/esperienze/${encodeURIComponent(input.experienceSlug)}`;
+  const details = [
+    input.preferredDate ? `data desiderata ${italianDate(input.preferredDate)}` : null,
+    input.partySize ? `${input.partySize} ${input.partySize === 1 ? "persona" : "persone"}` : null,
+  ].filter(Boolean).join(", ");
+  const subject = `BIMARIS · Abbiamo inoltrato la tua richiesta a ${input.operatorName}`;
+  const html = `<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#1f2a33">
+<h1 style="font-size:22px">Richiesta inoltrata</h1>
+<p>Ciao ${escapeHtml(input.visitorName)}, abbiamo inoltrato la tua richiesta per <a href="${page}">${escapeHtml(input.experienceName)}</a> a <strong>${escapeHtml(input.operatorName)}</strong>${details ? ` (${escapeHtml(details)})` : ""}.</p>
+<p>L'operatore ti risponderà direttamente a questo indirizzo email.</p>
+<p style="font-size:12px;color:#5b6770">Se non hai inviato tu questa richiesta, ignora questa email: non riceverai altri messaggi da BIMARIS.</p>
+</div>`;
+  const text = [
+    `Ciao ${input.visitorName},`,
+    `abbiamo inoltrato la tua richiesta per «${input.experienceName}» a ${input.operatorName}${details ? ` (${details})` : ""}.`,
+    "L'operatore ti risponderà direttamente a questo indirizzo email.",
+    page,
+    "",
+    "Se non hai inviato tu questa richiesta, ignora questa email.",
+  ].join("\n");
+  return { subject, html, text };
+}
+
+export async function sendExperienceRequestConfirmation(input: ExperienceRequestConfirmation): Promise<MailResult> {
+  const { subject, html, text } = buildExperienceRequestConfirmation(input);
+  return sendBimarisMail({ to: input.to, subject, html, text, sender: { user: REQUESTS_USER, pass: REQUESTS_PASS } });
+}
