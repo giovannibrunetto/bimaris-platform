@@ -90,6 +90,11 @@ export default async function ReteBimarisPage() {
             </div>
           )}
         </section>
+
+        <section className="bimaris-network-empty" style={{ marginTop: 32 }} aria-label="Per chi ha un'attività">
+          <p><strong>Hai un'attività a Messina?</strong> Presentaci la tua realtà: la valuteremo per farla entrare nella rete BIMARIS.</p>
+          <Link href="/operatori/candidatura">Unisciti alla rete BIMARIS →</Link>
+        </section>
       </div>
     </main>
   );
