@@ -6,16 +6,16 @@ import { useEffect, useRef, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { LanguageSwitcher, useLang } from "@/components/LanguageSwitcher";
 import { chromeText, type Lang } from "@/lib/i18n";
+import "./header-explore.css";
 
-// Menu in alto ridotto (10 dicembre 2026): poche voci per chi visita, le sezioni sono in «Esplora» sulla home.
+// Menu in alto ridotto (10 dicembre 2026): poche voci per chi visita.
+// 11 dicembre 2026: «Esplora» non porta più a una sezione della home, apre un piccolo elenco delle sezioni.
 // «Candida la tua attività» e «Rete BIMARIS» restano nel piè di pagina e nel menu del telefono.
 type ChromeText = (typeof chromeText)[Lang];
 
 const primaryLinks = (t: ChromeText) => [
   { href: "/eventi", label: t.events },
   { href: "/esperienze?tipo=esperienze", label: t.experiences },
-  { href: "/#esplora", label: t.explore },
-  { href: "/mappa", label: t.map },
 ];
 
 // Menu del telefono: è già chiuso dietro «Menu», quindi tiene tutte le sezioni.
@@ -25,8 +25,16 @@ const mobileSectionLinks = (t: ChromeText) => [
   { href: "/cultura", label: t.culture },
   { href: "/storie-miti-leggende", label: t.myths },
   { href: "/borghi", label: t.villages },
+  { href: "/ti-racconto-la-storia-di-messina", label: t.story },
   { href: "/mappa", label: t.map },
   { href: "/rete-bimaris", label: t.network },
+];
+
+const exploreLinks = (t: ChromeText) => [
+  { href: "/cultura", label: t.culture },
+  { href: "/storie-miti-leggende", label: t.myths },
+  { href: "/borghi", label: t.villages },
+  { href: "/ti-racconto-la-storia-di-messina", label: t.story },
 ];
 
 const utilityLinks = (t: ChromeText) => [
@@ -164,6 +172,13 @@ export function Header({ hasExperiences = false }: { hasExperiences?: boolean })
             {link.label}
           </Link>
         ))}
+        <details className="nav-explore" key={pathname}>
+          <summary>{t.explore}</summary>
+          <div className="nav-explore-list">
+            {exploreLinks(t).map(link => <Link key={link.href} href={link.href} aria-current={isCurrentPath(pathname, link.href) ? "page" : undefined}>{link.label}</Link>)}
+          </div>
+        </details>
+        <Link href="/mappa" aria-current={isCurrentPath(pathname, "/mappa") ? "page" : undefined}>{t.map}</Link>
         {accessLinks.map(link=><Link key={link.href} href={link.href} aria-current={isCurrentPath(pathname,link.href)?"page":undefined}>{link.label}</Link>)}
         {adminLink && <Link href={adminLink.href} aria-current={isCurrentPath(pathname,adminLink.href)?"page":undefined}>{adminLink.label}</Link>}
       </nav>

@@ -1,0 +1,15 @@
+/* «Esplora» nel menu in alto: elenco delle sezioni (11 dicembre 2026). */
+.nav-explore { position: relative; display: flex; align-items: center; }
+.nav-explore > summary { list-style: none; cursor: pointer; color: #f6ead9; }
+.nav-explore > summary::-webkit-details-marker { display: none; }
+.nav-explore > summary::after { content: " ▾"; font-size: .8em; }
+.nav-explore > summary:hover { color: var(--gold-light, #e1bf80); }
+.nav-explore > summary:focus-visible { outline: 3px solid #caa86a; outline-offset: 3px; }
+.nav-explore-list {
+  position: absolute; top: calc(100% + 12px); right: 0; z-index: 60;
+  display: grid; min-width: 240px; padding: 8px;
+  background: #032126; border: 1px solid rgba(202, 168, 106, .45); border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
+}
+.nav-explore-list a { display: block; padding: 10px 12px; border-radius: 10px; white-space: nowrap; }
+.nav-explore-list a:hover, .nav-explore-list a[aria-current="page"] { background: #12363a; }

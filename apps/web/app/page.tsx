@@ -39,8 +39,6 @@ function homeEventWhen(event: PublicAppointment, now: Date, lang: Lang) {
   if (!time) return day;
   return time.startsWith(lang === "en" ? "at " : "alle ") ? `${day}, ${time}` : time;
 }
-const explorePaths = ["/cultura", "/storie-miti-leggende", "/borghi", "/mappa"] as const;
-
 // 11 dicembre 2026: una sola sezione «Cosa fare» che mescola eventi ed esperienze da prenotare,
 // con l'etichetta su ogni scheda e un filtro Tutti / Eventi / Esperienze (link, senza JavaScript).
 const HOME_EXPERIENCES = 4;
@@ -134,11 +132,6 @@ export default async function Home({ searchParams }: { searchParams?: Promise<{ 
         </div>
       </section>}
 
-      <nav className="home-explore-links" id="esplora" aria-label={t.exploreTitle}>
-        <span className="home-explore-links-title">{t.exploreShort}</span>
-        {explorePaths.map(href => <Link key={href} href={href}>{t.paths[href][0]}</Link>)}
-        <Link href="/ti-racconto-la-storia-di-messina">{t.storyTitle}</Link>
-      </nav>
     </>
   );
 }
