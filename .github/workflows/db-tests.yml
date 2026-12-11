@@ -1,0 +1,66 @@
+name: Database tests
+
+# Ricostruisce da zero un database Supabase usa-e-getta con tutte le migrazioni
+# di supabase/migrations e lancia le prove SQL di supabase/tests (regole di accesso incluse).
+# Non usa nessun segreto e non si collega mai a Staging o Produzione.
+
+on:
+  pull_request:
+    paths: ['supabase/**', '.github/workflows/db-tests.yml']
+  push:
+    branches: [main, staging, feat/mai-integration-20261207]
+    paths: ['supabase/**', '.github/workflows/db-tests.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+      - name: Replay all migrations on a clean local database
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD DATABASE_URL
+          work="$RUNNER_TEMP/db"
+          mkdir -p "$work" && cd "$work"
+          supabase init
+          sed -i -E 's/^major_version\s*=\s*[0-9]+/major_version = 17/' supabase/config.toml
+          grep -q '^major_version = 17' supabase/config.toml
+          mkdir -p supabase/migrations
+          cp "$GITHUB_WORKSPACE"/supabase/migrations/*.sql supabase/migrations/
+          cp "$GITHUB_WORKSPACE"/supabase/roles.sql supabase/roles.sql
+          supabase db start
+          supabase migration list --local
+      - name: Run SQL tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Only the local CLI container, never a remote database.
+          db="$(docker ps --filter name=supabase_db_ --format '{{.Names}}')"
+          test "$(printf '%s\n' "$db" | grep -c '^supabase_db_')" -eq 1
+          status=0
+          for f in supabase/tests/*.sql; do
+            echo "::group::$f"
+            if docker exec -i "$db" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres < "$f"; then
+              echo "PASS $f"
+            else
+              echo "::error file=$f::SQL test failed"
+              status=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$status"
+      - name: Stop local database
+        if: always()
+        working-directory: ${{ runner.temp }}/db
+        run: supabase stop --no-backup || true

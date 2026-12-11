@@ -39,6 +39,8 @@ BEGIN
   PERFORM pg_temp.check_release('no consent adds no contact',(SELECT count(*)=1 FROM survey_private.launch_contacts WHERE email='v5-fixture@example.invalid'));
   PERFORM pg_temp.check_release('test retention seven days',(SELECT expires_at=now()+interval '7 days' FROM survey_private.responses WHERE request_id=rid));
   -- Simulate approval in this rollback-only transaction; never activate a deployed gate.
+  -- On a clean replay the controller approval is not in the migrations (it is data on Staging): simulate it too.
+  UPDATE survey_private.retention_policy SET controller_approved_by='SYNTHETIC TRANSACTION',controller_approved_at=now() WHERE controller_approved_at IS NULL;
   UPDATE survey_private.collection_control SET staging_only=false,enabled=true,release_authorized_by='SYNTHETIC TRANSACTION',release_authorized_at=now();
   PERFORM pg_temp.check_release('matching approved gate opens in simulation',public.citizen_survey_collection_open('2026-11-17-v2'));
   PERFORM pg_temp.check_release('version mismatch closes gate',NOT public.citizen_survey_collection_open('wrong'));

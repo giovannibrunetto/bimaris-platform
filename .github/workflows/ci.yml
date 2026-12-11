@@ -75,6 +75,7 @@ jobs:
       - run: node --test scripts/tests/business-account-tax-id-static.test.mjs
       - run: node --test scripts/tests/survey-production-sql-safety.test.mjs
       - run: node --experimental-strip-types --test apps/web/tests/manual-events.test.mjs apps/web/tests/mai-sources.test.mjs apps/web/tests/rome-time-date-only.test.mjs apps/web/tests/territory-search-today.test.mjs apps/web/tests/experience-text-prototype.test.mjs apps/web/tests/survey-admin-unlock.test.mjs apps/web/tests/admin-operators-runtime.test.mjs
+      - run: node --experimental-strip-types --test apps/web/tests/admin-events-publish-all.test.mjs apps/web/tests/public-events.test.mjs
       - run: pnpm --filter @bimaris/web build
       - name: Scan Next.js client bundles for secrets
         shell: bash
