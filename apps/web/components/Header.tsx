@@ -4,27 +4,31 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { LanguageSwitcher, useLang } from "@/components/LanguageSwitcher";
+import { chromeText, type Lang } from "@/lib/i18n";
 
 // Menu in alto ridotto (10 dicembre 2026): poche voci per chi visita, le sezioni sono in «Esplora» sulla home.
 // «Candida la tua attività» e «Rete BIMARIS» restano nel piè di pagina e nel menu del telefono.
-const primaryLinks = [
-  { href: "/eventi", label: "Eventi" },
-  { href: "/#esplora", label: "Esplora" },
-  { href: "/mappa", label: "Mappa" },
+type ChromeText = (typeof chromeText)[Lang];
+
+const primaryLinks = (t: ChromeText) => [
+  { href: "/eventi", label: t.events },
+  { href: "/#esplora", label: t.explore },
+  { href: "/mappa", label: t.map },
 ];
 
 // Menu del telefono: è già chiuso dietro «Menu», quindi tiene tutte le sezioni.
-const mobileSectionLinks = [
-  { href: "/eventi", label: "Eventi" },
-  { href: "/cultura", label: "Cultura" },
-  { href: "/storie-miti-leggende", label: "Messina, tra mito e leggenda" },
-  { href: "/borghi", label: "Borghi" },
-  { href: "/mappa", label: "Mappa" },
-  { href: "/rete-bimaris", label: "Rete BIMARIS" },
+const mobileSectionLinks = (t: ChromeText) => [
+  { href: "/eventi", label: t.events },
+  { href: "/cultura", label: t.culture },
+  { href: "/storie-miti-leggende", label: t.myths },
+  { href: "/borghi", label: t.villages },
+  { href: "/mappa", label: t.map },
+  { href: "/rete-bimaris", label: t.network },
 ];
 
-const utilityLinks = [
-  { href: "/operatori/candidatura", label: "Candida la tua attività" },
+const utilityLinks = (t: ChromeText) => [
+  { href: "/operatori/candidatura", label: t.apply },
 ];
 
 function isCurrentPath(pathname: string, href: string) {
@@ -33,6 +37,7 @@ function isCurrentPath(pathname: string, href: string) {
 
 export function Header() {
   const pathname = usePathname();
+  const t = chromeText[useLang()];
   const mobileMenuRef = useRef<HTMLDetailsElement | null>(null);
   const [access,setAccess] = useState<"guest"|"user"|"operator"|"both">("guest");
   const [adminAccess,setAdminAccess] = useState<{visible:boolean;verified:boolean}>({visible:false,verified:false});
@@ -124,16 +129,16 @@ export function Header() {
   }, [pathname]);
 
   const accessLinks = access === "guest"
-    ? [{ href: "/accedi", label: "Accedi" }]
+    ? [{ href: "/accedi", label: t.signIn }]
     : [
-        { href: "/profilo", label: "Area personale" },
+        { href: "/profilo", label: t.personalArea },
         access === "user"
-          ? { href: "/accedi/operatore", label: "Accedi come operatore" }
-          : { href: "/area-operatore", label: "Area Operatore" },
+          ? { href: "/accedi/operatore", label: t.operatorSignIn }
+          : { href: "/area-operatore", label: t.operatorArea },
       ];
 
   const adminLink = adminAccess.visible
-    ? { href: adminAccess.verified ? "/admin" : "/admin/mfa", label: "Area Amministratore" }
+    ? { href: adminAccess.verified ? "/admin" : "/admin/mfa", label: t.adminArea }
     : null;
 
   const closeMobileMenu = () => {
@@ -146,8 +151,8 @@ export function Header() {
     <header className="site-header">
       <Link className="brand brand-image" href="/" aria-label="BIMARIS — Messina da Vivere" onClick={closeMobileMenu} />
 
-      <nav className="nav" aria-label="Principale">
-        {primaryLinks.map(link => (
+      <nav className="nav" aria-label={t.mainNav}>
+        {primaryLinks(t).map(link => (
           <Link
             href={link.href}
             key={link.href}
@@ -160,10 +165,12 @@ export function Header() {
         {adminLink && <Link href={adminLink.href} aria-current={isCurrentPath(pathname,adminLink.href)?"page":undefined}>{adminLink.label}</Link>}
       </nav>
 
+      <LanguageSwitcher onChoose={closeMobileMenu} />
+
       <details className="mobile-menu" ref={mobileMenuRef}>
-        <summary aria-label="Apri menu di navigazione">Menu</summary>
-        <nav className="mobile-nav" aria-label="Navigazione mobile">
-          {mobileSectionLinks.map(link => (
+        <summary aria-label={t.openMenu}>{t.menu}</summary>
+        <nav className="mobile-nav" aria-label={t.mobileNav}>
+          {mobileSectionLinks(t).map(link => (
             <Link
               href={link.href}
               key={link.href}
@@ -175,7 +182,7 @@ export function Header() {
           ))}
           {accessLinks.map(link=><Link key={link.href} href={link.href} onClick={closeMobileMenu} aria-current={isCurrentPath(pathname,link.href)?"page":undefined}>{link.label}</Link>)}
           {adminLink && <Link href={adminLink.href} onClick={closeMobileMenu} aria-current={isCurrentPath(pathname,adminLink.href)?"page":undefined}>{adminLink.label}</Link>}
-          {utilityLinks.filter(link=>access!=="both"&&access!=="operator"||link.href!=="/operatori/candidatura").map(link => (
+          {utilityLinks(t).filter(link=>access!=="both"&&access!=="operator"||link.href!=="/operatori/candidatura").map(link => (
             <Link
               href={link.href}
               key={link.href}

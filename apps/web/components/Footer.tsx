@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import styles from "./Footer.module.css";
+import { useLang } from "@/components/LanguageSwitcher";
+import { chromeText } from "@/lib/i18n";
 
 export function Footer() {
   const pathname = usePathname();
+  const t = chromeText[useLang()];
   const isStoriesLanding = pathname === "/storie-miti-leggende";
 
   return (
@@ -14,12 +17,12 @@ export function Footer() {
         <span className={styles.brandImage} />
       </Link>
       <div className={styles.links}>
-        <Link href="/operatori/candidatura">Candida la tua attività</Link>
-        <Link href="/rete-bimaris">Rete BIMARIS</Link>
-        <Link href="/contatti">Contatti</Link>
-        <Link href="/privacy">Privacy</Link>
-        <Link href="/cookie">Cookie</Link>
-        <Link href="/note-legali">Note legali</Link>
+        <Link href="/operatori/candidatura">{t.apply}</Link>
+        <Link href="/rete-bimaris">{t.network}</Link>
+        <Link href="/contatti">{t.contacts}</Link>
+        <Link href="/privacy">{t.privacy}</Link>
+        <Link href="/cookie">{t.cookies}</Link>
+        <Link href="/note-legali">{t.legal}</Link>
       </div>
       <p className={styles.copyright}>© 2026 BIMARIS — Messina da Vivere.</p>
     </footer>

@@ -3,6 +3,7 @@
  * Pure functions (no server-only imports) so they can be tested with node --test.
  */
 import { isRomeMidnight, romeToday } from "./rome-time.ts";
+import { eventDateText, type Lang } from "./i18n.ts";
 
 export type PublicEventInput = {
   id: string;
@@ -50,6 +51,8 @@ const dayLong = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeri
 const dayShort = new Intl.DateTimeFormat("it-IT", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/Rome" });
 const dayHeading = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Rome" });
 const timeFormat = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Rome" });
+const dayShortEn = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/Rome" });
+const dayHeadingEn = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Rome" });
 
 function dayOf(value: string) {
   return romeDay.format(new Date(value));
@@ -228,12 +231,13 @@ export function listingDay(event: Pick<PublicEvent, "firstDay">, now: Date = new
   return event.firstDay < today ? today : event.firstDay;
 }
 
-/** «Oggi», «Domani», «sabato 12 dicembre». */
-export function dayHeadingLabel(day: string, now: Date = new Date()) {
+/** «Oggi», «Domani», «sabato 12 dicembre» (in English: «Today», «Tomorrow», «Saturday 12 December»). */
+export function dayHeadingLabel(day: string, now: Date = new Date(), lang: Lang = "it") {
   const today = romeToday(now);
-  if (day === today) return "Oggi";
-  if (day === addDays(today, 1)) return "Domani";
-  const label = dayHeading.format(new Date(`${day}T12:00:00Z`));
+  const words = eventDateText[lang];
+  if (day === today) return words.today;
+  if (day === addDays(today, 1)) return words.tomorrow;
+  const label = (lang === "en" ? dayHeadingEn : dayHeading).format(new Date(`${day}T12:00:00Z`));
   return day.slice(0, 4) === today.slice(0, 4) ? label : `${label} ${day.slice(0, 4)}`;
 }
 
@@ -245,17 +249,19 @@ export function shortPlace(location: string | null | undefined) {
 }
 
 /** Short time line for a card listed under its day heading: «alle 20:30», «fino a dom 13 dic», or nothing. */
-export function cardWhen(event: Pick<PublicEvent, "startsAt" | "endsAt" | "dateOnly" | "firstDay" | "lastDay">, now: Date = new Date()) {
+export function cardWhen(event: Pick<PublicEvent, "startsAt" | "endsAt" | "dateOnly" | "firstDay" | "lastDay">, now: Date = new Date(), lang: Lang = "it") {
+  const words = eventDateText[lang];
+  const short = lang === "en" ? dayShortEn : dayShort;
   if (event.lastDay !== event.firstDay) {
     const today = romeToday(now);
-    const end = dayShort.format(new Date(event.endsAt as string));
-    if (event.lastDay === today) return "Ultimo giorno oggi";
-    return event.firstDay < today ? `In corso, fino a ${end}` : `Dal ${dayShort.format(new Date(event.startsAt))} al ${end}`;
+    const end = short.format(new Date(event.endsAt as string));
+    if (event.lastDay === today) return words.lastDay;
+    return event.firstDay < today ? words.ongoing(end) : words.range(short.format(new Date(event.startsAt)), end);
   }
   if (event.dateOnly) return "";
   const start = new Date(event.startsAt);
   const end = event.endsAt ? new Date(event.endsAt) : null;
-  return `alle ${timeFormat.format(start)}${end && end.getTime() > start.getTime() ? `–${timeFormat.format(end)}` : ""}`;
+  return `${words.at}${timeFormat.format(start)}${end && end.getTime() > start.getTime() ? `–${timeFormat.format(end)}` : ""}`;
 }
 
 /** Report reasons offered on the event page, in plain words. */

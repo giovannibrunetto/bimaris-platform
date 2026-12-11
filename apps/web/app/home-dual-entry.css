@@ -162,3 +162,8 @@
 @media (prefers-reduced-motion: reduce) {
   .home-explore-card, .home-event-card { transition: none; }
 }
+
+/* Versione inglese (11 dicembre 2026): due righe su cosa fa BIMARIS e l'accesso diretto a «Cosa faccio oggi». */
+.home-discovery-heading p.home-discovery-intro { margin: 10px auto 0; max-width: 640px; font-size: clamp(14px, 1.05vw, 16px); line-height: 1.5; color: #c9d6d3; }
+.home-discovery-today { display: flex; width: fit-content; align-items: center; gap: 8px; min-height: 44px; margin: 14px auto 0; color: #e1bf80; font-weight: 800; text-decoration: underline; text-underline-offset: 4px; }
+.home-discovery-today:focus-visible { outline: 3px solid #fff7e8; outline-offset: 4px; }
