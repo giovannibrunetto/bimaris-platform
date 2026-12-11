@@ -18,6 +18,22 @@ function whatsappUrl(value?: string, message?: string) {
   return `https://wa.me/${digits}${text}`;
 }
 
+function phoneUrl(value?: string) {
+  if (!value) return undefined;
+  const cleaned = value.replace(/[^\d+]/g, "");
+  return cleaned.replace(/\D/g, "").length >= 6 ? `tel:${cleaned}` : undefined;
+}
+
+function emailUrl(value?: string, subject?: string, body?: string) {
+  const address = value?.trim();
+  if (!address || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return undefined;
+  const query = new URLSearchParams();
+  if (subject) query.set("subject", subject);
+  if (body) query.set("body", body);
+  const params = query.toString().replace(/\+/g, "%20");
+  return `mailto:${address}${params ? `?${params}` : ""}`;
+}
+
 function interestForCategory(category: string) {
   if (category === "degustazioni") return "sapori";
   if (category === "mare") return "mare";
@@ -65,6 +81,8 @@ export function ExperienceDetailActions({ experience }: { experience: Experience
   const booking = externalUrl(experience.bookingUrl);
   const whatsappMessage = `Buongiorno, vi contatto tramite BIMARIS. Sono interessato all'esperienza “${experience.name}” e vorrei ricevere maggiori informazioni.`;
   const whatsapp = whatsappUrl(experience.operatorWhatsapp, whatsappMessage);
+  const phone = phoneUrl(experience.operatorPhone);
+  const email = emailUrl(experience.operatorEmail, `Richiesta informazioni: ${experience.name}`, whatsappMessage);
   const website = externalUrl(experience.operatorWebsite);
   const instagram = externalUrl(experience.operatorInstagram);
   const directions = experience.googleMapsQuery ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(experience.googleMapsQuery)}` : undefined;
@@ -86,6 +104,8 @@ export function ExperienceDetailActions({ experience }: { experience: Experience
     <div className="actions" style={{ marginTop: 22 }}>
       {experience.bookable && booking && <a className="button" href={booking} target="_blank" rel="noreferrer" data-analytics-tracked onClick={() => signal("booking_click", "booking_intent", 4, "booking")}>Prenota</a>}
       {whatsapp && <a className="button" href={whatsapp} target="_blank" rel="noreferrer" data-analytics-tracked onClick={() => signal("whatsapp_click", "contact_intent", 3, "whatsapp")}>WhatsApp</a>}
+      {phone && <a className="button" href={phone} data-analytics-tracked onClick={() => signal("phone_click", "contact_intent", 3, "phone")}>Chiama</a>}
+      {email && <a className="button ghost" href={email} data-analytics-tracked onClick={() => signal("phone_click", "contact_intent", 3, "email")}>Email</a>}
       {directions && <a className="button ghost" href={directions} target="_blank" rel="noreferrer" data-analytics-tracked onClick={() => signal("directions_click", "directions_open", 2, "directions")}>Indicazioni</a>}
       {website && <a className="button ghost" href={website} target="_blank" rel="noreferrer" data-analytics-tracked onClick={() => signal("website_click", "operator_site_open", 2, "website")}>Sito operatore</a>}
       {instagram && <a className="button ghost" href={instagram} target="_blank" rel="noreferrer" data-analytics-tracked onClick={() => signal("instagram_click", "operator_social_open", 1.5, "instagram")}>Instagram</a>}
