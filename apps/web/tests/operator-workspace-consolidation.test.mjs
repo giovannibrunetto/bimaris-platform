@@ -163,8 +163,10 @@ test("PR58 P1 mobile map filters keep canvas unobstructed and preserve categorie
  const css=read("../app/map-mobile.css");
  assert.match(map,/className="bimaris-map-mobile-filter-trigger"/);
  assert.match(map,/createPortal\(/);
- assert.match(map,/role="dialog" aria-modal="true" aria-label="Filtri della mappa"/);
- assert.match(map,/Filtri della mappa/);
+ // IT | EN (11 dicembre 2026): the dialog label comes from the bilingual text, Italian by default.
+ assert.match(map,/role="dialog" aria-modal="true" aria-label=\{t\.mobileTitle\}/);
+ assert.match(map,/mobileTitle: "Filtri della mappa"/);
+ assert.match(map,/mobileTitle: "Map filters"/);
  assert.match(map,/FILTERS\.map\(item=><button/);
  assert.match(map,/PERIODS\.map\(\(item,index\)=><button/);
  assert.match(map,/onClick=\{\(\)=>chooseFilter\(item.key\)\}/);
@@ -182,8 +184,11 @@ test("PR58: village cards use a stretched primary link while retaining external 
  const page=read("../app/borghi/page.tsx");
  const css=read("../app/ux-brand-05-hero.css");
  assert.match(page,/className="text-link village-card-primary-link"/);
- assert.match(page,/aria-label=\{\x60Scopri il borgo di \$\{village.name\}\x60\}/);
- assert.match(page,/Fonte immagine:[\s\S]*?href="https:\/\/www\.comune\.sanmarcodalunzio\.me\.it\/"/);
+ // IT | EN (11 dicembre 2026): labels come from the bilingual text, Italian by default.
+ assert.match(page,/aria-label=\{t\.discoverAria\(village\.name\)\}/);
+ assert.match(page,/discoverAria: \(name: string\) => \x60Scopri il borgo di \$\{name\}\x60/);
+ assert.match(page,/imageSource: "Fonte immagine:"/);
+ assert.match(page,/\{t\.imageSource\} <a href="https:\/\/www\.comune\.sanmarcodalunzio\.me\.it\/"/);
  assert.match(css,/\.village-cards > \.village-card \.village-card-primary-link::after\{[\s\S]*?inset:0;[\s\S]*?z-index:1;/);
  assert.match(css,/\.village-cards > \.village-card \.village-card-media a\{[\s\S]*?z-index:2;/);
 });
