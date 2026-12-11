@@ -50,6 +50,7 @@ export function Header({ hasExperiences = false }: { hasExperiences?: boolean })
   const pathname = usePathname();
   const t = chromeText[useLang()];
   const mobileMenuRef = useRef<HTMLDetailsElement | null>(null);
+  const exploreMenuRef = useRef<HTMLDetailsElement | null>(null);
   const [access,setAccess] = useState<"guest"|"user"|"operator"|"both">("guest");
   const [adminAccess,setAdminAccess] = useState<{visible:boolean;verified:boolean}>({visible:false,verified:false});
 
@@ -60,18 +61,22 @@ export function Header({ hasExperiences = false }: { hasExperiences?: boolean })
   }, [pathname]);
 
   useEffect(() => {
-    const menu = mobileMenuRef.current;
-    if (!menu) return;
+    // Chiude il menu mobile e la tendina «Esplora» con un tocco fuori o con Esc.
+    const menus = () => [mobileMenuRef.current, exploreMenuRef.current].filter((m): m is HTMLDetailsElement => Boolean(m));
 
     function closeOnOutsidePointer(event: PointerEvent) {
-      if (menu?.open && !event.composedPath().includes(menu)) menu.open = false;
+      const path = event.composedPath();
+      for (const menu of menus()) if (menu.open && !path.includes(menu)) menu.open = false;
     }
 
     function closeOnEscape(event: KeyboardEvent) {
-      if (!menu?.open || event.key !== "Escape") return;
-      const focusWasInside = menu.contains(document.activeElement);
-      menu.open = false;
-      if (focusWasInside) menu.querySelector("summary")?.focus();
+      if (event.key !== "Escape") return;
+      for (const menu of menus()) {
+        if (!menu.open) continue;
+        const focusWasInside = menu.contains(document.activeElement);
+        menu.open = false;
+        if (focusWasInside) menu.querySelector("summary")?.focus();
+      }
     }
 
     document.addEventListener("pointerdown", closeOnOutsidePointer, true);
@@ -172,7 +177,7 @@ export function Header({ hasExperiences = false }: { hasExperiences?: boolean })
             {link.label}
           </Link>
         ))}
-        <details className="nav-explore" key={pathname}>
+        <details className="nav-explore" key={pathname} ref={exploreMenuRef}>
           <summary>{t.explore}</summary>
           <div className="nav-explore-list">
             {exploreLinks(t).map(link => <Link key={link.href} href={link.href} aria-current={isCurrentPath(pathname, link.href) ? "page" : undefined}>{link.label}</Link>)}
