@@ -43,7 +43,6 @@ export type Experience = {
   operatorSlug?: string;
   operatorWhatsapp?: string;
   operatorPhone?: string;
-  operatorEmail?: string;
   operatorWebsite?: string;
   operatorInstagram?: string;
   whySelected: string;
