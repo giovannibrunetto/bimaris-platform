@@ -134,7 +134,7 @@ export default async function Home({ searchParams }: { searchParams?: Promise<{ 
 
       <section className="home-operator-band" aria-label={t.networkKicker}>
         <p>{t.operatorBand}</p>
-        <Link href="/rete-bimaris">{t.operatorBandLink}</Link>
+        <Link href="/operatori/candidatura">{t.operatorBandLink}</Link>
       </section>
     </>
   );

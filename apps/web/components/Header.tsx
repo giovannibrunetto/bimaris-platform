@@ -10,7 +10,7 @@ import "./header-explore.css";
 
 // Menu in alto ridotto (10 dicembre 2026): poche voci per chi visita.
 // 11 dicembre 2026: «Esplora» non porta più a una sezione della home, apre un piccolo elenco delle sezioni.
-// «Per gli operatori» (vicino ad Accedi) porta alla pagina della Rete BIMARIS, per chi ha un'attività.
+// «Per gli operatori» (vicino ad Accedi) porta al modulo per entrare nella rete, per chi ha un'attività.
 type ChromeText = (typeof chromeText)[Lang];
 
 const primaryLinks = (t: ChromeText) => [
@@ -186,7 +186,7 @@ export function Header({ hasExperiences = false }: { hasExperiences?: boolean })
           </div>
         </details>
         <Link href="/mappa" aria-current={isCurrentPath(pathname, "/mappa") ? "page" : undefined}>{t.map}</Link>
-        {showForOperators && <Link href="/rete-bimaris" aria-current={isCurrentPath(pathname, "/rete-bimaris") ? "page" : undefined}>{t.forOperators}</Link>}
+        {showForOperators && <Link href="/operatori/candidatura" aria-current={isCurrentPath(pathname, "/operatori/candidatura") ? "page" : undefined}>{t.forOperators}</Link>}
         {accessLinks.map(link=><Link key={link.href} href={link.href} aria-current={isCurrentPath(pathname,link.href)?"page":undefined}>{link.label}</Link>)}
         {adminLink && <Link href={adminLink.href} aria-current={isCurrentPath(pathname,adminLink.href)?"page":undefined}>{adminLink.label}</Link>}
       </nav>
@@ -206,7 +206,7 @@ export function Header({ hasExperiences = false }: { hasExperiences?: boolean })
               {link.label}
             </Link>
           ))}
-          {showForOperators && <Link href="/rete-bimaris" onClick={closeMobileMenu} aria-current={isCurrentPath(pathname, "/rete-bimaris") ? "page" : undefined}>{t.forOperators}</Link>}
+          {showForOperators && <Link href="/operatori/candidatura" onClick={closeMobileMenu} aria-current={isCurrentPath(pathname, "/operatori/candidatura") ? "page" : undefined}>{t.forOperators}</Link>}
           {accessLinks.map(link=><Link key={link.href} href={link.href} onClick={closeMobileMenu} aria-current={isCurrentPath(pathname,link.href)?"page":undefined}>{link.label}</Link>)}
           {adminLink && <Link href={adminLink.href} onClick={closeMobileMenu} aria-current={isCurrentPath(pathname,adminLink.href)?"page":undefined}>{adminLink.label}</Link>}
           {utilityLinks(t).filter(link=>access!=="both"&&access!=="operator"||link.href!=="/operatori/candidatura").map(link => (
