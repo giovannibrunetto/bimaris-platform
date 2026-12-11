@@ -14,10 +14,10 @@ const immersiveRoutes = new Set([
   "/admin/reset-password",
 ]);
 
-export function SiteHeader() {
+export function SiteHeader({ hasExperiences = false }: { hasExperiences?: boolean }) {
   const pathname = usePathname();
   if (immersiveRoutes.has(pathname)) return null;
-  return <Header />;
+  return <Header hasExperiences={hasExperiences} />;
 }
 
 export function SiteFooter() {

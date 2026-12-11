@@ -5,7 +5,9 @@ import { isPrelaunchEnabled } from "@/lib/prelaunch-mode";
 import { getPublishedAppointments, type PublicAppointment } from "@/data/public-appointments";
 import { applyEventFilter, cardWhen, dayHeadingLabel, isLongRunning, listingDay, shortPlace, weekendDays } from "@/lib/public-events";
 import { getLang } from "@/lib/i18n-server";
-import { homeText, offerText, type Lang } from "@/lib/i18n";
+import { homeText, type Lang } from "@/lib/i18n";
+import { getPublishedExperiences } from "@/data/live";
+import type { Experience } from "@/lib/types";
 import "./home-journey-v2.css";
 import "./home-dual-entry.css";
 
@@ -39,13 +41,40 @@ function homeEventWhen(event: PublicAppointment, now: Date, lang: Lang) {
 }
 const explorePaths = ["/cultura", "/storie-miti-leggende", "/borghi", "/mappa"] as const;
 
-export default async function Home() {
+// 11 dicembre 2026: una sola sezione «Cosa fare» che mescola eventi ed esperienze da prenotare,
+// con l'etichetta su ogni scheda e un filtro Tutti / Eventi / Esperienze (link, senza JavaScript).
+const HOME_EXPERIENCES = 4;
+type FeedFilter = "tutti" | "eventi" | "esperienze";
+type FeedItem = { kind: "event"; event: PublicAppointment } | { kind: "experience"; experience: Experience };
+
+function mixFeed(events: PublicAppointment[], experiences: Experience[], filter: FeedFilter): FeedItem[] {
+  const e: FeedItem[] = filter === "esperienze" ? [] : events.map(event => ({ kind: "event", event }));
+  const x: FeedItem[] = filter === "eventi" ? [] : experiences.map(experience => ({ kind: "experience", experience }));
+  const mixed: FeedItem[] = [];
+  for (let i = 0; i < Math.max(e.length, x.length); i += 1) {
+    if (e[i]) mixed.push(e[i]);
+    if (x[i]) mixed.push(x[i]);
+  }
+  return mixed;
+}
+
+function experienceLine(experience: Experience, lang: Lang) {
+  const parts = [experience.duration, experience.priceFrom != null ? `${lang === "en" ? "From" : "Da"} € ${experience.priceFrom}` : null].filter(Boolean);
+  return parts.join(" · ");
+}
+
+export default async function Home({ searchParams }: { searchParams?: Promise<{ cosa?: string }> }) {
   if (isPrelaunchEnabled()) return <PrelaunchHome />;
   const now = new Date();
   const lang = await getLang();
   const t = homeText[lang];
-  const o = offerText[lang];
-  const picks = await homeEvents(now, lang);
+  const requested = (await searchParams)?.cosa;
+  const [picks, experiences] = await Promise.all([homeEvents(now, lang), getPublishedExperiences()]);
+  // Experiences links, filter and labels appear only once at least one experience is public.
+  const hasExperiences = experiences.length > 0;
+  const filter: FeedFilter = requested === "eventi" || (requested === "esperienze" && hasExperiences) ? requested : "tutti";
+  const feed = mixFeed(picks.events, experiences.slice(0, HOME_EXPERIENCES), filter);
+  const filters: [FeedFilter, string][] = [["tutti", t.feedAll], ["eventi", t.feedEvents], ["esperienze", t.feedExperiences]];
 
   return (
     <>
@@ -60,96 +89,56 @@ export default async function Home() {
             {t.intro && <p className="home-discovery-intro">{t.intro}</p>}
           </div>
           <SearchForm placeholder={t.searchPlaceholder} buttonLabel={t.searchButton} label={t.searchLabel} />
-          {t.todayCta && <Link className="home-discovery-today" href="/cosa-faccio-oggi">{t.todayCta} <span aria-hidden="true">→</span></Link>}
+          <nav className="home-discovery-quick" aria-label={t.quickLabel}>
+            <Link href="/eventi">{t.allEvents}</Link>
+            {hasExperiences && <Link href="/esperienze?tipo=esperienze">{t.bookableExperiences}</Link>}
+            {t.todayCta && <Link href="/cosa-faccio-oggi">{t.todayCta}</Link>}
+          </nav>
         </div>
       </section>
 
-      <section className="home-explore home-offer" aria-labelledby="home-offer-title">
-        <div className="home-explore-inner">
-          <header className="home-explore-heading">
-            <h2 id="home-offer-title">{o.chooseTitle}</h2>
-          </header>
-          <ul className="home-explore-grid home-offer-grid">
-            <li>
-              <Link className="home-explore-card" href="/eventi">
-                <h3>{o.eventsTitle}</h3>
-                <p>{o.eventsLead}</p>
-                <span className="home-explore-action">{o.allEvents} <span aria-hidden="true">→</span></span>
-              </Link>
-            </li>
-            <li>
-              <Link className="home-explore-card" href="/esperienze?tipo=esperienze">
-                <h3>{o.experiencesTitle}</h3>
-                <p>{o.experiencesLead}</p>
-                <span className="home-explore-action">{o.allExperiences} <span aria-hidden="true">→</span></span>
-              </Link>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      {picks.events.length > 0 && <section className="home-events" aria-labelledby="home-events-title">
+      {(feed.length > 0 || filter !== "tutti") && <section className="home-events" id="cosa-fare" aria-labelledby="home-events-title">
         <div className="home-events-inner">
           <header className="home-events-heading">
-            <h2 id="home-events-title">{picks.title}</h2>
-            <Link className="home-events-all" href="/eventi">{t.allEvents} <span aria-hidden="true">→</span></Link>
+            <h2 id="home-events-title">{t.feedTitle}</h2>
+            {hasExperiences && <nav className="home-feed-filters" aria-label={t.feedFilterLabel}>
+              {filters.map(([value, label]) => <Link key={value} href={value === "tutti" ? "/#cosa-fare" : `/?cosa=${value}#cosa-fare`} aria-current={filter === value ? "page" : undefined}>{label}</Link>)}
+            </nav>}
           </header>
-          <ul className="home-events-grid">
-            {picks.events.map(event => {
-              const place = shortPlace(event.location);
-              return <li key={event.id}>
-                <Link className="home-event-card" href={`/eventi/${event.id}`}>
-                  <span className="home-event-when">{homeEventWhen(event, now, lang)}</span>
-                  <span className="home-event-title">{event.title}</span>
-                  {place && <span className="home-event-place">{place}</span>}
+          {feed.length > 0 ? <ul className="home-events-grid">
+            {feed.map(item => {
+              if (item.kind === "event") {
+                const event = item.event;
+                const place = shortPlace(event.location);
+                return <li key={`event-${event.id}`}>
+                  <Link className="home-event-card" href={`/eventi/${event.id}`}>
+                    {hasExperiences && <span className="home-feed-badge">{t.badgeEvent}</span>}
+                    <span className="home-event-when">{homeEventWhen(event, now, lang)}</span>
+                    <span className="home-event-title">{event.title}</span>
+                    {place && <span className="home-event-place">{place}</span>}
+                  </Link>
+                </li>;
+              }
+              const experience = item.experience;
+              const line = experienceLine(experience, lang);
+              return <li key={`experience-${experience.id}`}>
+                <Link className="home-event-card home-event-card--experience" href={`/esperienze/${experience.slug}`}>
+                  <span className="home-feed-badge home-feed-badge--experience">{t.badgeExperience}</span>
+                  {line && <span className="home-event-when">{line}</span>}
+                  <span className="home-event-title">{experience.name}</span>
+                  {experience.operatorName && <span className="home-event-place">{experience.operatorName} · {experience.location}</span>}
                 </Link>
               </li>;
             })}
-          </ul>
+          </ul> : <p className="home-feed-empty">{t.feedEmpty}</p>}
         </div>
       </section>}
 
-      <section className="home-explore" id="esplora" aria-labelledby="home-explore-title">
-        <div className="home-explore-inner">
-          <header className="home-explore-heading">
-            <h2 id="home-explore-title">{t.exploreTitle}</h2>
-            <p>{t.exploreLead}</p>
-          </header>
-          <ul className="home-explore-grid">
-            {explorePaths.map((href) => (
-              <li key={href}>
-                <Link className="home-explore-card" href={href}>
-                  <h3>{t.paths[href][0]}</h3>
-                  <p>{t.paths[href][1]}</p>
-                  <span className="home-explore-action" aria-hidden="true">→</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-
-          <Link className="home-story-band" href="/ti-racconto-la-storia-di-messina">
-            <span className="home-story-band-label">{t.storyLabel}</span>
-            <span className="home-story-band-title">{t.storyTitle}</span>
-            <span className="home-story-band-action">{t.storyAction} <b aria-hidden="true">→</b></span>
-          </Link>
-        </div>
-      </section>
-
-      <section className="section home-audience home-operators" aria-labelledby="home-network-title">
-        <div className="home-operator-inner">
-          <div>
-            <div className="kicker">{t.networkKicker}</div>
-            <h2 id="home-network-title">{t.networkTitle}</h2>
-          </div>
-          <div className="home-operator-copy">
-            <p>{t.networkText}</p>
-            <div className="home-operator-actions">
-              <Link className="button" href="/operatori/candidatura">{t.networkApply}</Link>
-              <Link className="home-operator-more" href="/rete-bimaris">{t.networkMore}</Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      <nav className="home-explore-links" id="esplora" aria-label={t.exploreTitle}>
+        <span className="home-explore-links-title">{t.exploreShort}</span>
+        {explorePaths.map(href => <Link key={href} href={href}>{t.paths[href][0]}</Link>)}
+        <Link href="/ti-racconto-la-storia-di-messina">{t.storyTitle}</Link>
+      </nav>
     </>
   );
 }

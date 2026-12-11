@@ -38,7 +38,7 @@ function isCurrentPath(pathname: string, href: string) {
   return pathname === path || pathname.startsWith(`${path}/`);
 }
 
-export function Header() {
+export function Header({ hasExperiences = false }: { hasExperiences?: boolean }) {
   const pathname = usePathname();
   const t = chromeText[useLang()];
   const mobileMenuRef = useRef<HTMLDetailsElement | null>(null);
@@ -155,7 +155,7 @@ export function Header() {
       <Link className="brand brand-image" href="/" aria-label="BIMARIS — Messina da Vivere" onClick={closeMobileMenu} />
 
       <nav className="nav" aria-label={t.mainNav}>
-        {primaryLinks(t).map(link => (
+        {primaryLinks(t).filter(link => hasExperiences || !link.href.startsWith("/esperienze")).map(link => (
           <Link
             href={link.href}
             key={link.href}
@@ -173,7 +173,7 @@ export function Header() {
       <details className="mobile-menu" ref={mobileMenuRef}>
         <summary aria-label={t.openMenu}>{t.menu}</summary>
         <nav className="mobile-nav" aria-label={t.mobileNav}>
-          {mobileSectionLinks(t).map(link => (
+          {mobileSectionLinks(t).filter(link => hasExperiences || !link.href.startsWith("/esperienze")).map(link => (
             <Link
               href={link.href}
               key={link.href}

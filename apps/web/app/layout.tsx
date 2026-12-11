@@ -20,6 +20,7 @@ import "./ux-brand-05-hero.css";
 import "./action-roles.css";
 import "./lang-switch.css";
 import { SiteHeader, SiteFooter } from "@/components/SiteChrome";
+import { hasPublishedExperiences } from "@/lib/experience-availability";
 import { ConsentBanner } from "@/components/ConsentBanner";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import { AnalyticsClickTracker } from "@/components/AnalyticsClickTracker";
@@ -57,8 +58,9 @@ export function generateMetadata(): Metadata {
   };
 }
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const prelaunch = isPrelaunchEnabled() || isIsolatedSurveyDeployment();
+  const hasExperiences = prelaunch ? false : await hasPublishedExperiences().catch(() => false);
   return (
     <html lang="it">
       <body>
@@ -71,7 +73,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             {/* Only components that read search params sit inside a Suspense boundary:
                 a single root boundary made every page bail out to client rendering
                 (empty server HTML: no content for crawlers, slower first paint). */}
-            <SiteHeader />
+            <SiteHeader hasExperiences={hasExperiences} />
             <Suspense fallback={null}><AnalyticsTracker /></Suspense>
             <Suspense fallback={null}><AnalyticsClickTracker /></Suspense>
             <main>

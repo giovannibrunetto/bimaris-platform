@@ -167,3 +167,22 @@
 .home-discovery-heading p.home-discovery-intro { margin: 10px auto 0; max-width: 640px; font-size: clamp(14px, 1.05vw, 16px); line-height: 1.5; color: #c9d6d3; }
 .home-discovery-today { display: flex; width: fit-content; align-items: center; gap: 8px; min-height: 44px; margin: 14px auto 0; color: #e1bf80; font-weight: 800; text-decoration: underline; text-underline-offset: 4px; }
 .home-discovery-today:focus-visible { outline: 3px solid #fff7e8; outline-offset: 4px; }
+
+/* 11 dicembre 2026: home semplificata — scorciatoie sotto la ricerca, flusso unico «Cosa fare», Esplora in una riga. */
+.home-discovery-quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; margin: 14px auto 0; }
+.home-discovery-quick a { display: inline-flex; align-items: center; min-height: 44px; color: #e1bf80; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.home-discovery-quick a:focus-visible { outline: 3px solid #fff7e8; outline-offset: 4px; }
+.home-feed-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.home-feed-filters a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid rgba(202, 168, 106, .45); border-radius: 999px; color: #f7f2e9; font-size: 14px; font-weight: 600; text-decoration: none; }
+.home-feed-filters a[aria-current="page"] { background: #caa86a; border-color: #caa86a; color: #032126; }
+.home-feed-filters a:focus-visible { outline: 3px solid #caa86a; outline-offset: 3px; }
+.home-feed-badge { align-self: flex-start; padding: 2px 9px; border-radius: 999px; background: rgba(247, 242, 233, .12); color: #f7f2e9; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.home-feed-badge--experience { background: #caa86a; color: #032126; }
+.home-feed-empty { margin: 0; color: #d9e2df; }
+.home-explore-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 20px; padding: 18px 16px 24px; background: #032126; border-top: 1px solid rgba(202, 168, 106, .22); }
+.home-explore-links-title { color: #d9e2df; font-size: 14px; font-weight: 700; }
+.home-explore-links a { display: inline-flex; align-items: center; min-height: 44px; color: #e1bf80; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.home-explore-links a:focus-visible { outline: 3px solid #caa86a; outline-offset: 3px; }
+@media (max-width: 640px) {
+  .home-events-heading { flex-direction: column; align-items: flex-start; }
+}
