@@ -18,7 +18,7 @@ export default async function Page({params,searchParams}:{params:Promise<{id:str
   db.from("operator_applications").select("*").eq("operator_id",o.id).order("created_at",{ascending:false}),
   db.from("experiences").select("id,slug,name,published,review_status,featured,created_at").eq("operator_id",o.id).order("created_at",{ascending:false}),
   db.from("operator_memberships").select("user_id,role,created_at").eq("operator_id",o.id),
-  db.from("analytics_events").select("event_name,properties,created_at").gte("created_at",since).order("created_at",{ascending:false}).limit(5000),
+  db.from("analytics_events").select("event_name,properties,created_at").eq("properties->>operator_id",o.slug).gte("created_at",since).order("created_at",{ascending:false}).limit(5000),
   db.from("experience_revisions").select("id,status,draft_step,submitted_at,reviewed_at,applied_at,created_at,experience:experiences(id,name)").eq("operator_id",o.id).order("created_at",{ascending:false})
  ]);
  const operatorEvents=(events??[]).filter((e:any)=>e.properties?.operator_id===o.slug); const action=(n:string)=>operatorEvents.filter((e:any)=>(e.properties?.action_type??e.event_name)===n||e.event_name===`${n}_click`).length;

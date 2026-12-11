@@ -12,6 +12,9 @@ export function AnalyticsClickTracker() {
       const target = event.target as Element | null;
       const anchor = target?.closest("a") as HTMLAnchorElement | null;
       if (!anchor?.href) return;
+      // Links that already send their own, attributed event (operator, experience)
+      // are marked so the same click is not counted twice.
+      if (anchor.hasAttribute("data-analytics-tracked")) return;
 
       const href = anchor.href;
       const label = (anchor.textContent ?? "").trim().slice(0, 120) || null;

@@ -102,13 +102,13 @@ export function ExperienceDetailActions({ experience }: { experience: Experience
 
   return (
     <div className="actions" style={{ marginTop: 22 }}>
-      {experience.bookable && booking && <a className="button" href={booking} target="_blank" rel="noreferrer" onClick={() => signal("booking_click", "booking_intent", 4, "booking")}>Prenota</a>}
-      {whatsapp && <a className="button" href={whatsapp} target="_blank" rel="noreferrer" onClick={() => signal("whatsapp_click", "contact_intent", 3, "whatsapp")}>WhatsApp</a>}
-      {phone && <a className="button" href={phone} onClick={() => signal("phone_click", "contact_intent", 3, "phone")}>Chiama</a>}
-      {email && <a className="button ghost" href={email} onClick={() => signal("phone_click", "contact_intent", 3, "email")}>Email</a>}
-      {directions && <a className="button ghost" href={directions} target="_blank" rel="noreferrer" onClick={() => signal("directions_click", "directions_open", 2, "directions")}>Indicazioni</a>}
-      {website && <a className="button ghost" href={website} target="_blank" rel="noreferrer" onClick={() => signal("website_click", "operator_site_open", 2, "website")}>Sito operatore</a>}
-      {instagram && <a className="button ghost" href={instagram} target="_blank" rel="noreferrer" onClick={() => signal("instagram_click", "operator_social_open", 1.5, "instagram")}>Instagram</a>}
+      {experience.bookable && booking && <a className="button" href={booking} target="_blank" rel="noreferrer" data-analytics-tracked onClick={() => signal("booking_click", "booking_intent", 4, "booking")}>Prenota</a>}
+      {whatsapp && <a className="button" href={whatsapp} target="_blank" rel="noreferrer" data-analytics-tracked onClick={() => signal("whatsapp_click", "contact_intent", 3, "whatsapp")}>WhatsApp</a>}
+      {phone && <a className="button" href={phone} data-analytics-tracked onClick={() => signal("phone_click", "contact_intent", 3, "phone")}>Chiama</a>}
+      {email && <a className="button ghost" href={email} data-analytics-tracked onClick={() => signal("phone_click", "contact_intent", 3, "email")}>Email</a>}
+      {directions && <a className="button ghost" href={directions} target="_blank" rel="noreferrer" data-analytics-tracked onClick={() => signal("directions_click", "directions_open", 2, "directions")}>Indicazioni</a>}
+      {website && <a className="button ghost" href={website} target="_blank" rel="noreferrer" data-analytics-tracked onClick={() => signal("website_click", "operator_site_open", 2, "website")}>Sito operatore</a>}
+      {instagram && <a className="button ghost" href={instagram} target="_blank" rel="noreferrer" data-analytics-tracked onClick={() => signal("instagram_click", "operator_social_open", 1.5, "instagram")}>Instagram</a>}
     </div>
   );
 }
