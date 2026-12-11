@@ -50,15 +50,19 @@ const timeFormat = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "
  * One wording for every page: «sabato 12 dicembre 2026 alle 21:00», «sabato 12 dicembre 2026» (solo data),
  * «da sabato 12 dicembre 2026 a domenica 13 dicembre 2026» (più giorni).
  */
-export function formatEventSpan(startsAt: string, endsAt?: string | null, metadata?: EventPrecisionMetadata): string {
+const dayFormatEn = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" });
+
+export function formatEventSpan(startsAt: string, endsAt?: string | null, metadata?: EventPrecisionMetadata, lang: "it" | "en" = "it"): string {
+  const en = lang === "en";
+  const days = en ? dayFormatEn : dayFormat;
   const start = new Date(startsAt);
-  if (Number.isNaN(start.getTime())) return "Data da verificare";
+  if (Number.isNaN(start.getTime())) return en ? "Date to be confirmed" : "Data da verificare";
   const end = endsAt ? new Date(endsAt) : null;
-  const startDay = dayFormat.format(start);
-  if (end && !Number.isNaN(end.getTime()) && dayFormat.format(end) !== startDay) return `da ${startDay} a ${dayFormat.format(end)}`;
+  const startDay = days.format(start);
+  if (end && !Number.isNaN(end.getTime()) && days.format(end) !== startDay) return en ? `from ${startDay} to ${days.format(end)}` : `da ${startDay} a ${days.format(end)}`;
   if (eventIsDateOnly(start, metadata)) return startDay;
   const endTime = end && !Number.isNaN(end.getTime()) && end.getTime() > start.getTime() ? `–${timeFormat.format(end)}` : "";
-  return `${startDay} alle ${timeFormat.format(start)}${endTime}`;
+  return `${startDay} ${en ? "at" : "alle"} ${timeFormat.format(start)}${endTime}`;
 }
 
 /** Today's calendar day in Europe/Rome as YYYY-MM-DD. */

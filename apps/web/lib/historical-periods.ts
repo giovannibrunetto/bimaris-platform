@@ -44,8 +44,20 @@ export const HISTORICAL_PERIODS: Array<{
   },
 ];
 
-export function historicalPeriodLabel(key?: HistoricalPeriodKey) {
+/** Period names shown to English-speaking visitors (map filters and culture pages). */
+export const HISTORICAL_PERIOD_LABELS_EN: Record<HistoricalPeriodKey, string> = {
+  antichita: "Antiquity",
+  medioevo: "Middle Ages",
+  "rinascimento-cinquecento": "Renaissance and 16th century",
+  "seicento-settecento": "17th and 18th centuries",
+  ottocento: "19th century",
+  novecento: "20th century",
+  trasversale: "Several periods",
+};
+
+export function historicalPeriodLabel(key?: HistoricalPeriodKey, lang: "it" | "en" = "it") {
   if (!key) return undefined;
+  if (lang === "en") return HISTORICAL_PERIOD_LABELS_EN[key];
   if (key === "trasversale") return "Più epoche";
   return HISTORICAL_PERIODS.find(period => period.key === key)?.label;
 }

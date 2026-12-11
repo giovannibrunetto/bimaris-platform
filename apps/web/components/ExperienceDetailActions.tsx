@@ -4,6 +4,13 @@ import { useEffect } from "react";
 import { track } from "@/lib/analytics";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import type { AnalyticsEventName, Experience } from "@/lib/types";
+import { useLang } from "@/components/LanguageSwitcher";
+import { bilingual } from "@/lib/i18n";
+
+const text = bilingual({
+  it: { book: "Prenota", call: "Chiama", directions: "Indicazioni", website: "Sito operatore" },
+  en: { book: "Book", call: "Call", directions: "Directions", website: "Business website" },
+});
 
 function externalUrl(value?: string) {
   if (!value) return undefined;
@@ -53,6 +60,7 @@ async function recordIntent(experience: Experience, eventType: string, weight: n
 }
 
 export function ExperienceDetailActions({ experience }: { experience: Experience }) {
+  const t = text[useLang()];
   useEffect(() => {
     track("experience_view", {
       experience_id: experience.id,
@@ -91,11 +99,11 @@ export function ExperienceDetailActions({ experience }: { experience: Experience
 
   return (
     <div className="actions" style={{ marginTop: 22 }}>
-      {experience.bookable && booking && <a className="button" href={booking} target="_blank" rel="noreferrer" data-analytics-tracked onClick={() => signal("booking_click", "booking_intent", 4, "booking")}>Prenota</a>}
+      {experience.bookable && booking && <a className="button" href={booking} target="_blank" rel="noreferrer" data-analytics-tracked onClick={() => signal("booking_click", "booking_intent", 4, "booking")}>{t.book}</a>}
       {whatsapp && <a className="button" href={whatsapp} target="_blank" rel="noreferrer" data-analytics-tracked onClick={() => signal("whatsapp_click", "contact_intent", 3, "whatsapp")}>WhatsApp</a>}
-      {phone && <a className="button" href={phone} data-analytics-tracked onClick={() => signal("phone_click", "contact_intent", 3, "phone")}>Chiama</a>}
-      {directions && <a className="button ghost" href={directions} target="_blank" rel="noreferrer" data-analytics-tracked onClick={() => signal("directions_click", "directions_open", 2, "directions")}>Indicazioni</a>}
-      {website && <a className="button ghost" href={website} target="_blank" rel="noreferrer" data-analytics-tracked onClick={() => signal("website_click", "operator_site_open", 2, "website")}>Sito operatore</a>}
+      {phone && <a className="button" href={phone} data-analytics-tracked onClick={() => signal("phone_click", "contact_intent", 3, "phone")}>{t.call}</a>}
+      {directions && <a className="button ghost" href={directions} target="_blank" rel="noreferrer" data-analytics-tracked onClick={() => signal("directions_click", "directions_open", 2, "directions")}>{t.directions}</a>}
+      {website && <a className="button ghost" href={website} target="_blank" rel="noreferrer" data-analytics-tracked onClick={() => signal("website_click", "operator_site_open", 2, "website")}>{t.website}</a>}
       {instagram && <a className="button ghost" href={instagram} target="_blank" rel="noreferrer" data-analytics-tracked onClick={() => signal("instagram_click", "operator_social_open", 1.5, "instagram")}>Instagram</a>}
     </div>
   );

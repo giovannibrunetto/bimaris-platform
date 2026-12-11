@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyEventFilter, cardWhen, eventWhen, isLongRunning, preparePublicEvents, weekendDays } from "../lib/public-events.ts";
+import { applyEventFilter, cardWhen, eventWhen, isLongRunning, otherDateLabel, preparePublicEvents, weekendDays } from "../lib/public-events.ts";
 
 const now = new Date("2026-12-10T08:00:00Z"); // giovedì 10 dicembre 2026, 09:00 a Roma
 const row = (id, title, startsAt, extra = {}) => ({ id, title, startsAt, endsAt: null, location: null, ...extra });
@@ -69,4 +69,14 @@ test("card wording for festivals: started, not started, last day", () => {
   ], now);
   assert.equal(cardWhen(last, now), "Ultimo giorno oggi");
   assert.equal(cardWhen(future, now), "Dal sab 12 dic al lun 21 dic");
+});
+
+test("in English the agenda shows English dates and words (IT | EN switch)", () => {
+  const [timed] = preparePublicEvents([row("b", "La Corona contro Oscar Wilde", "2026-12-11T20:00:00Z", { startPrecision: "datetime" })], now);
+  assert.equal(eventWhen(timed, now, "en"), "Friday, 11 December 2026 at 21:00");
+  assert.equal(otherDateLabel({ startsAt: "2026-12-11T20:00:00Z", dateOnly: false }, "en"), "Fri 11 Dec at 21:00");
+  const [running] = preparePublicEvents([row("a", "Natale a Taormina", "2026-11-13T23:00:00Z", { endsAt: "2027-01-05T23:00:00Z", startPrecision: "date" })], now);
+  assert.equal(eventWhen(running, now, "en"), "on now, until Wednesday, 6 January 2027");
+  // Italian stays the default.
+  assert.equal(eventWhen(timed, now), "venerdì 11 dicembre 2026 alle 21:00");
 });

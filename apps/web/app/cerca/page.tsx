@@ -7,23 +7,52 @@ import { getPublishedVillages } from "@/data/villages";
 import { getPublishedStories } from "@/data/stories";
 import { appointmentSearchKeywords, rankTerritorySearch, searchInterestKeys, suggestedDiscoveryIntents, type SearchItem } from "@/lib/territory-search";
 import SearchForm from "./SearchForm";
+import { bilingual, type Lang } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n-server";
 import "./territory-search.css";
 
+const text = bilingual({
+  it: {
+    kinds: { Luoghi: "Luoghi", Storie: "Storie", Esperienze: "Esperienze", Eventi: "Eventi" } as Record<string, string>,
+    title: "Che ti va di fare?", placeholder: "Es. passeggiata sul mare", button: "Scopri Messina", label: "Cerca luoghi, eventi ed esperienze",
+    noResults: "Nessun risultato per questa ricerca", noResultsText: "Non abbiamo trovato contenuti corrispondenti. Prova altre parole oppure esplora le opportunità disponibili.", moreIdeas: "Esplora altre idee",
+    results: "Risultati della ricerca", related: "Potrebbe interessarti",
+    severalDates: "Si svolge in più date: verifica il calendario.", checkAvailability: "Disponibilità per il giorno richiesto da verificare.",
+    discover: "Scopri", more: "Scopri di più →", keepExploring: "Continua a esplorare", map: "Esplora la mappa", events: "Vedi gli eventi",
+    regTitle: "E se BIMARIS si ricordasse di ciò che ti piace?", regText: "Salva ciò che ti interessa, ritrova le tue scoperte e personalizza il tuo modo di vivere Messina.", regCta: "Crea il tuo spazio BIMARIS",
+    searchNote: null as string | null,
+  },
+  en: {
+    kinds: { Luoghi: "Places", Storie: "Stories", Esperienze: "Experiences", Eventi: "Events" },
+    title: "What do you feel like doing?", placeholder: "E.g. walk by the sea", button: "Discover Messina", label: "Search places, events and experiences",
+    noResults: "No results for this search", noResultsText: "We couldn't find anything that matches. Try other words or explore what's available.", moreIdeas: "Explore more ideas",
+    results: "Search results", related: "You might like",
+    severalDates: "Takes place on several dates: check the calendar.", checkAvailability: "Availability on the requested day still to be confirmed.",
+    discover: "Discover", more: "Find out more →", keepExploring: "Keep exploring", map: "Explore the map", events: "See the events",
+    regTitle: "What if BIMARIS remembered what you like?", regText: "Save what interests you, find your discoveries again and shape your own way of living Messina.", regCta: "Create your BIMARIS space",
+    searchNote: "Content on BIMARIS is written in Italian: Italian search words (e.g. «mare», «chiesa») may find more.",
+  },
+});
+
 const dayFormat = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" });
+const dayFormatEn = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" });
 const timeFormat = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" });
 
 // Imported events often carry only a day (stored as local midnight): show the time only when there is one,
 // and show the whole span for multi-day events instead of a start date that may be long past.
-function appointmentWhen(startsAt: string, endsAt?: string | null) {
+function appointmentWhen(startsAt: string, endsAt: string | null | undefined, lang: Lang) {
+  const days = lang === "en" ? dayFormatEn : dayFormat;
   const start = new Date(startsAt);
   const end = endsAt ? new Date(endsAt) : null;
-  const startDay = dayFormat.format(start);
-  if (end && dayFormat.format(end) !== startDay) return `da ${startDay} a ${dayFormat.format(end)}`;
+  const startDay = days.format(start);
+  if (end && days.format(end) !== startDay) return lang === "en" ? `from ${startDay} to ${days.format(end)}` : `da ${startDay} a ${days.format(end)}`;
   const time = timeFormat.format(start);
-  return time === "00:00" ? startDay : `${startDay} alle ${time}`;
+  return time === "00:00" ? startDay : `${startDay} ${lang === "en" ? "at" : "alle"} ${time}`;
 }
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
+  const lang = await getLang();
+  const t = text[lang];
   const raw = (await searchParams).q;
   const query = (Array.isArray(raw) ? raw[0] : raw)?.trim().slice(0, 180) ?? "";
   const [culture, villages, stories, experiences, appointments] = query
@@ -57,32 +86,33 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   return (
     <main className="territory-search">
       <header className="territory-search-header">
-        <h1>Che ti va di fare?</h1>
-        <SearchForm query={query} />
+        <h1>{t.title}</h1>
+        <SearchForm query={query} placeholder={t.placeholder} label={t.label} buttonLabel={<>{t.button} <span aria-hidden="true">→</span></>} />
+        {t.searchNote && <p className="muted" style={{ fontSize: 13 }}>{t.searchNote}</p>}
       </header>
       {query && <div className="territory-search-results">
-        {matches.length === 0 && <section><h2>Nessun risultato per questa ricerca</h2><p>Non abbiamo trovato contenuti corrispondenti. Prova altre parole oppure esplora le opportunità disponibili.</p><Link href={`/cosa-faccio-oggi?${discoveryParams.toString()}`}>Esplora altre idee</Link></section>}
-        {[{ title: "Risultati della ricerca", entries: exact }, { title: "Potrebbe interessarti", entries: related }].map(group =>
+        {matches.length === 0 && <section><h2>{t.noResults}</h2><p>{t.noResultsText}</p><Link href={`/cosa-faccio-oggi?${discoveryParams.toString()}`}>{t.moreIdeas}</Link></section>}
+        {[{ title: t.results, entries: exact }, { title: t.related, entries: related }].map(group =>
           group.entries.length > 0 && <section key={group.title}>
             <h2>{group.title}</h2>
             <ul>{group.entries.map(({ item, dateUnconfirmed }) => {
               const experience = experienceByHref.get(item.href);
               const availabilityNote = !dateUnconfirmed || item.kind === "Storie" ? undefined
-                : item.kind === "Eventi" ? "Si svolge in più date: verifica il calendario." : "Disponibilità per il giorno richiesto da verificare.";
+                : item.kind === "Eventi" ? t.severalDates : t.checkAvailability;
               return <li key={`${item.href}:${item.title}:${item.startsAt ?? ""}`}>
                 {experience ? <ExperienceCard experience={experience} availabilityNote={availabilityNote} /> : (
                   <article className="card culture-card card-hit-area">
                     {item.imageUrl ? <div className="culture-card-media">
                       <img src={item.imageUrl} alt={item.imageAlt ?? ""} loading="lazy" decoding="async" />
-                      <span>{item.kind}</span>
-                    </div> : <div className="card-media territory-search-card-cover"><span>{item.kind}</span></div>}
+                      <span>{t.kinds[item.kind] ?? item.kind}</span>
+                    </div> : <div className="card-media territory-search-card-cover"><span>{t.kinds[item.kind] ?? item.kind}</span></div>}
                     <div className="card-body">
                       {item.location && <div className="eyebrow">{item.location}</div>}
                       <h3>{item.title}</h3>
                       {item.description && <p>{item.description}</p>}
-                      {item.startsAt && <div className="meta-row"><time dateTime={item.startsAt}>{appointmentWhen(item.startsAt, item.endsAt)}</time></div>}
+                      {item.startsAt && <div className="meta-row"><time dateTime={item.startsAt}>{appointmentWhen(item.startsAt, item.endsAt, lang)}</time></div>}
                       {availabilityNote && <p>{availabilityNote}</p>}
-                      <Link className="text-link card-primary-link" aria-label={`Scopri ${item.title}`} href={item.href}>Scopri di più →</Link>
+                      <Link className="text-link card-primary-link" aria-label={`${t.discover} ${item.title}`} href={item.href}>{t.more}</Link>
                     </div>
                   </article>
                 )}
@@ -90,11 +120,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             })}</ul>
           </section>
         )}
-        <nav aria-label="Continua a esplorare"><Link href="/mappa">Esplora la mappa</Link><Link href="/eventi">Vedi gli eventi</Link></nav>
+        <nav aria-label={t.keepExploring}><Link href="/mappa">{t.map}</Link><Link href="/eventi">{t.events}</Link></nav>
         {!claims?.data?.claims?.sub && <section className="territory-search-registration">
-          <h2>E se BIMARIS si ricordasse di ciò che ti piace?</h2>
-          <p>Salva ciò che ti interessa, ritrova le tue scoperte e personalizza il tuo modo di vivere Messina.</p>
-          <Link href="/accedi/utente">Crea il tuo spazio BIMARIS <span aria-hidden="true">→</span></Link>
+          <h2>{t.regTitle}</h2>
+          <p>{t.regText}</p>
+          <Link href="/accedi/utente">{t.regCta} <span aria-hidden="true">→</span></Link>
         </section>}
       </div>}
     </main>

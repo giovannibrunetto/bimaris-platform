@@ -1,9 +1,10 @@
+import type { ReactNode } from "react";
 import "./search-form.css";
 
 type SearchFormProps = {
   query?: string;
   placeholder?: string;
-  buttonLabel?: string;
+  buttonLabel?: ReactNode;
   label?: string;
 };
 

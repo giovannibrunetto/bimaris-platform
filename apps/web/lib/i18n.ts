@@ -13,6 +13,15 @@ export function parseLang(value: string | null | undefined): Lang {
   return value === "en" ? "en" : DEFAULT_LANG;
 }
 
+/**
+ * Text for one page or component, in both languages.
+ * TypeScript refuses an English block that misses a key of the Italian one (or adds one),
+ * so no page can show an empty or missing label in English.
+ */
+export function bilingual<T>(text: { it: T; en: NoInfer<T> }): Record<Lang, T> {
+  return text;
+}
+
 /** Intl locale for dates and numbers. */
 export function intlLocale(lang: Lang) {
   return lang === "en" ? "en-GB" : "it-IT";
