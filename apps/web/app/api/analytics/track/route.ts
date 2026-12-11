@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { createUserServerClient } from "@/lib/supabase/user-server";
+import { checkApiRateLimit } from "@/lib/api-rate-limit";
+import { cleanAnalyticsProperties } from "@/lib/analytics-properties";
+import { rejectCrossSiteOperatorMutation } from "@/lib/operator-request-origin";
 
 const allowedEvents = new Set([
   "page_view", "experience_view", "operator_view", "territory_view", "itinerary_view",
@@ -14,16 +17,23 @@ const allowedEvents = new Set([
 const analyticsEnabled = process.env.BIMARIS_ANALYTICS_ENABLED === "true";
 
 export async function POST(request: NextRequest) {
+  // M12: same-origin only (the site's own pages), small bodies, per-visitor rate limit.
+  const crossSite = rejectCrossSiteOperatorMutation(request);
+  if (crossSite) return crossSite;
+  if (Number(request.headers.get("content-length") ?? 0) > 8_000) return NextResponse.json({ ok: false, error: "too_large" }, { status: 413 });
   let body: any;
   try { body = await request.json(); } catch { return NextResponse.json({ ok: false }, { status: 400 }); }
   if (!body?.event || !allowedEvents.has(body.event)) return NextResponse.json({ ok: false, error: "invalid_event" }, { status: 400 });
   if (!analyticsEnabled) return NextResponse.json({ ok: true, persisted: false, analytics: "paused" });
+  const limit = await checkApiRateLimit(request, "analytics");
+  if (limit === "limited") return NextResponse.json({ ok: false, error: "rate_limited" }, { status: 429 });
+  if (limit === "unavailable") return NextResponse.json({ ok: true, persisted: false });
   const supabase = createServiceClient();
   if (!supabase) return NextResponse.json({ ok: true, persisted: false });
   const userClient = await createUserServerClient();
   const auth = userClient ? await userClient.auth.getUser() : null;
   const userId = auth?.data.user?.id ?? null;
-  const properties = typeof body.properties === "object" && body.properties ? body.properties : {};
+  const properties = cleanAnalyticsProperties(body.properties);
   const { error } = await supabase.from("analytics_events").insert({
     event_name: body.event,
     path: typeof body.path === "string" ? body.path.slice(0, 500) : null,

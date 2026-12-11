@@ -67,6 +67,7 @@ export function BehaviorTrackedLink({ href, children, className, style, target, 
     })();
   };
 
-  if (external) return <a className={className} style={style} href={href} target={target} rel={rel} onClick={handleClick}>{children}</a>;
-  return <Link className={className} style={style} href={href} onClick={handleClick}>{children}</Link>;
+  const tracked = analyticsEvent ? { "data-analytics-tracked": "" } : {};
+  if (external) return <a className={className} style={style} href={href} target={target} rel={rel} onClick={handleClick} {...tracked}>{children}</a>;
+  return <Link className={className} style={style} href={href} onClick={handleClick} {...tracked}>{children}</Link>;
 }

@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
     service.from("operator_b2b_profiles").select("operator_id,enabled,offer_tags,seek_tags,collaboration_types,customer_segments,languages,areas,availability_modes,offer_summary,seek_summary,conditions_notes").eq("enabled", true).neq("operator_id", operatorId),
     service.from("operators").select("id,name,slug,category,territory_id,published,selection_status"),
   ]);
-  if (profilesError || operatorsError) return NextResponse.json({ error: profilesError?.message ?? operatorsError?.message }, { status: 400 });
+  if (profilesError || operatorsError) { console.error("B2B matches read failed", profilesError?.code ?? operatorsError?.code); return NextResponse.json({ error: "Impossibile caricare i possibili partner in questo momento. Riprova tra poco." }, { status: 500 }); }
 
   const operatorMap = new Map((operators ?? []).map((o) => [o.id, o]));
   const myOperator = operatorMap.get(operatorId);

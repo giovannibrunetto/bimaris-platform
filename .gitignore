@@ -2,9 +2,11 @@ node_modules
 .next
 .expo
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 *.log
 .DS_Store
 dist
 coverage
+
+*.tsbuildinfo

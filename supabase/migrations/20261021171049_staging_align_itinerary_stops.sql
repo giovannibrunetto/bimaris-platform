@@ -1,0 +1,15 @@
+alter table public.itinerary_stops drop constraint if exists itinerary_stops_pkey;
+alter table public.itinerary_stops alter column experience_id drop not null;
+alter table public.itinerary_stops add column if not exists id uuid default gen_random_uuid();
+alter table public.itinerary_stops alter column id set not null;
+alter table public.itinerary_stops add primary key (id);
+alter table public.itinerary_stops add column if not exists culture_entry_id uuid;
+alter table public.itinerary_stops add column if not exists story_id uuid;
+alter table public.itinerary_stops add column if not exists operator_id uuid;
+alter table public.itinerary_stops add column if not exists custom_title text;
+alter table public.itinerary_stops add column if not exists custom_description text;
+alter table public.itinerary_stops add column if not exists google_maps_query text;
+alter table public.itinerary_stops add column if not exists latitude numeric;
+alter table public.itinerary_stops add column if not exists longitude numeric;
+alter table public.itinerary_stops add column if not exists stay_minutes integer;
+alter table public.itinerary_stops add column if not exists note text;

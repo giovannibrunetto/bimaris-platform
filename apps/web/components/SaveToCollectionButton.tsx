@@ -3,6 +3,13 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { useLang } from "@/components/LanguageSwitcher";
+import { bilingual } from "@/lib/i18n";
+
+const text = bilingual({
+  it: { unavailable: "Salvataggio non disponibile.", failed: "Non è stato possibile aggiornare la raccolta.", saved: "Salvato nella tua raccolta.", removed: "Rimosso dalla tua raccolta.", wait: "Attendi…", isSaved: "♥ Salvato nella raccolta", save: "♡ Salva nella raccolta" },
+  en: { unavailable: "Saving is not available.", failed: "We couldn't update your collection.", saved: "Saved to your collection.", removed: "Removed from your collection.", wait: "Please wait…", isSaved: "♥ Saved to collection", save: "♡ Save to collection" },
+});
 
 type Props = {
   itemType: string;
@@ -15,6 +22,7 @@ type Props = {
 
 export function SaveToCollectionButton({ itemType, itemId, interestKey, buttonClassName, buttonStyle, wrapperStyle }: Props) {
   const router = useRouter();
+  const t = text[useLang()];
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
@@ -43,7 +51,7 @@ export function SaveToCollectionButton({ itemType, itemId, interestKey, buttonCl
     setLoading(true);
     setMessage("");
     const supabase = createBrowserSupabaseClient();
-    if (!supabase) { setMessage("Salvataggio non disponibile."); setLoading(false); return; }
+    if (!supabase) { setMessage(t.unavailable); setLoading(false); return; }
     const auth = await supabase.auth.getUser();
     const user = auth.data.user;
     if (!user) {
@@ -56,14 +64,14 @@ export function SaveToCollectionButton({ itemType, itemId, interestKey, buttonCl
       : await supabase.from("user_saved_items").insert({ user_id: user.id, item_type: itemType, item_id: itemId });
 
     if (result.error) {
-      setMessage("Non è stato possibile aggiornare la raccolta.");
+      setMessage(t.failed);
       setLoading(false);
       return;
     }
 
     const nextSaved = !saved;
     setSaved(nextSaved);
-    setMessage(nextSaved ? "Salvato nella tua raccolta." : "Rimosso dalla tua raccolta.");
+    setMessage(nextSaved ? t.saved : t.removed);
     setLoading(false);
     router.refresh();
 
@@ -83,7 +91,7 @@ export function SaveToCollectionButton({ itemType, itemId, interestKey, buttonCl
 
   return <div style={{ marginTop: 18, ...wrapperStyle }}>
     <button type="button" className={buttonClassName ?? (saved ? "button" : "button ghost")} style={buttonStyle} onClick={toggleSaved} disabled={loading} aria-pressed={saved}>
-      {loading ? "Attendi…" : saved ? "♥ Salvato nella raccolta" : "♡ Salva nella raccolta"}
+      {loading ? t.wait : saved ? t.isSaved : t.save}
     </button>
     {message ? <p className="muted" style={{ margin: "9px 0 0", fontSize: 14 }}>{message}</p> : null}
   </div>;

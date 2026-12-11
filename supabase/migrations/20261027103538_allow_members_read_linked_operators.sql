@@ -1,0 +1,1 @@
+create policy "members read linked operators" on public.operators for select to authenticated using (exists (select 1 from public.operator_memberships om where om.operator_id = operators.id and om.user_id = (select auth.uid())));

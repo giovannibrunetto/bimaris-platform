@@ -1,0 +1,1 @@
+create policy "operator members can read own experiences" on public.experiences for select to authenticated using (exists (select 1 from public.operator_memberships m where m.operator_id = experiences.operator_id and m.user_id = (select auth.uid()) and m.role = any (array['owner'::text,'manager'::text])));

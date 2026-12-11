@@ -1,0 +1,1 @@
+alter table public.experience_revision_media drop constraint experience_revision_media_source_media_id_fkey; alter table public.experience_revision_media add constraint experience_revision_media_source_media_id_fkey foreign key (source_media_id) references public.experience_media(id) on delete set null;

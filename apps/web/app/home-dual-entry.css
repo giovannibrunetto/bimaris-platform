@@ -1,0 +1,194 @@
+/* Home a doppio ingresso (DS-HOME-UX-EXECUTION-01, 7 dicembre 2026).
+   Colori di marca: verde abissale #032126, oro #CAA86A. Nessun carosello, nessuna animazione automatica. */
+
+/* Ingresso primario: titolo unico sopra la ricerca. */
+.home-discovery-heading h1 { margin-bottom: 6px; }
+.home-discovery-heading p { font-size: clamp(15px, 1.25vw, 18px); }
+
+/* Immagine di marca più bassa (10 dicembre 2026): ricerca ed eventi visibili senza scorrere. */
+.home-discovery-brand { display: flex; justify-content: center; background: #032126; }
+.home-discovery-brand img { max-width: min(100%, 1080px); }
+
+/* Eventi subito sotto la ricerca */
+.home-events {
+  --home-content-gutter: 32px;
+  --home-content-max: 1400px;
+  background: #032126;
+  color: #f7f2e9;
+  padding: clamp(18px, 2.5vw, 32px) 0 clamp(22px, 3vw, 40px);
+  border-top: 1px solid rgba(202, 168, 106, .22);
+}
+.home-events-inner { width: min(100% - 2 * var(--home-content-gutter), var(--home-content-max)); margin: 0 auto; }
+.home-events-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
+.home-events-heading h2 { margin: 0; color: #f7f2e9; font: 400 clamp(26px, 2.8vw, 40px)/1.05 Georgia, serif; }
+.home-events-all { color: #e1bf80; font-weight: 600; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
+.home-events-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.home-events-grid > li { display: flex; min-width: 0; }
+.home-event-card {
+  display: flex; flex-direction: column; gap: 6px; width: 100%;
+  padding: 16px 18px; border: 1px solid rgba(202, 168, 106, .45); border-radius: 16px;
+  background: #12363a; color: #f7f2e9; text-decoration: none;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.home-event-when { color: #caa86a; font-size: 14px; font-weight: 600; }
+.home-event-title { font: 400 clamp(19px, 1.5vw, 23px)/1.2 Georgia, serif; overflow-wrap: anywhere; }
+.home-event-place { color: #d9e2df; font-size: 14px; }
+.home-event-card:hover { border-color: #caa86a; background: #164249; }
+.home-event-card:focus-visible, .home-events-all:focus-visible { outline: 3px solid #caa86a; outline-offset: 3px; }
+
+/* Ingresso secondario */
+.home-explore {
+  --home-content-gutter: 32px;
+  --home-content-max: 1400px;
+  background: #032126;
+  color: #f7f2e9;
+  padding: clamp(28px, 4vw, 56px) 0 clamp(24px, 3vw, 40px);
+  border-top: 1px solid rgba(202, 168, 106, .22);
+}
+.home-explore-inner {
+  width: min(100% - 2 * var(--home-content-gutter), var(--home-content-max));
+  margin: 0 auto;
+}
+.home-explore-heading { margin: 0 0 clamp(16px, 2vw, 26px); }
+.home-explore-heading h2 {
+  margin: 0 0 6px;
+  color: #f7f2e9;
+  font: 400 clamp(28px, 3.2vw, 46px)/1.05 Georgia, serif;
+}
+.home-explore-heading p { margin: 0; color: #e0e7e5; font-size: clamp(15px, 1.15vw, 18px); line-height: 1.45; }
+
+.home-explore-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.home-explore-grid > li { display: flex; min-width: 0; }
+.home-explore-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 168px;
+  padding: 22px 22px 46px;
+  border: 1px solid rgba(202, 168, 106, .45);
+  border-radius: 20px;
+  background: #12363a;
+  color: #f7f2e9;
+  text-decoration: none;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.home-explore-card h3 {
+  margin: 0 0 8px;
+  color: #f7f2e9;
+  font: 400 clamp(24px, 2vw, 32px)/1.05 Georgia, serif;
+}
+.home-explore-card p { margin: 0; color: #d9e2df; font-size: 15px; line-height: 1.42; }
+.home-explore-action {
+  position: absolute;
+  left: 22px;
+  bottom: 16px;
+  color: #caa86a;
+  font-size: 22px;
+  line-height: 1;
+}
+.home-explore-card:hover { border-color: #caa86a; background: #164249; }
+.home-explore-card:focus-visible,
+.home-story-band:focus-visible,
+.home-operator-more:focus-visible {
+  outline: 3px solid #caa86a;
+  outline-offset: 3px;
+}
+
+/* «Ti racconto la storia di Messina» in forma compatta */
+.home-story-band {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 16px;
+  padding: 16px 22px;
+  border: 1px solid rgba(202, 168, 106, .85);
+  border-radius: 20px;
+  background: var(--bimaris-story-card-background, #0b4249);
+  color: #f7f2e9;
+  text-decoration: none;
+}
+.home-story-band-label {
+  color: #caa86a;
+  font-size: 12px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.home-story-band-title { flex: 1 1 auto; font: 400 clamp(22px, 2vw, 30px)/1.1 Georgia, serif; }
+.home-story-band-action { color: #caa86a; font-weight: 600; white-space: nowrap; }
+.home-story-band:hover { border-color: #e1bf80; }
+
+/* Rete BIMARIS: due azioni affiancate */
+.home-operators .home-operator-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+.home-operator-more { color: #e1bf80; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Tablet: 2×2 */
+@media (max-width: 1023px) {
+  .home-events-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-explore-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Telefono: 2×2 compatto, aree di tocco ≥ 44 px */
+@media (max-width: 760px) {
+  .home-explore { --home-content-gutter: 16px; padding: 24px 0 22px; }
+  .home-events { --home-content-gutter: 16px; padding: 18px 0 20px; }
+  .home-events-grid { grid-template-columns: 1fr; gap: 10px; }
+  .home-events-heading h2 { font-size: 26px; }
+  .home-event-card { padding: 13px 14px; border-radius: 14px; }
+  .home-explore-grid { gap: 10px; }
+  .home-explore-card { min-height: 132px; padding: 15px 14px 40px; border-radius: 16px; }
+  .home-explore-card h3 { font-size: clamp(20px, 5.6vw, 24px); }
+  .home-explore-card p { font-size: 13px; line-height: 1.36; }
+  .home-explore-action { left: 14px; bottom: 12px; font-size: 20px; }
+  .home-story-band { margin-top: 10px; padding: 14px 16px; border-radius: 16px; }
+  .home-story-band-title { flex-basis: 100%; }
+  .home-operators .home-operator-actions { flex-direction: column; align-items: stretch; }
+  .home-operator-more { text-align: center; padding: 8px 0; }
+}
+@media (max-width: 390px) {
+  .home-explore { --home-content-gutter: 14px; }
+  .home-explore-card { padding-left: 12px; padding-right: 12px; }
+  .home-explore-action { left: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-explore-card, .home-event-card { transition: none; }
+}
+
+/* Versione inglese (11 dicembre 2026): due righe su cosa fa BIMARIS e l'accesso diretto a «Cosa faccio oggi». */
+.home-discovery-heading p.home-discovery-intro { margin: 10px auto 0; max-width: 640px; font-size: clamp(14px, 1.05vw, 16px); line-height: 1.5; color: #c9d6d3; }
+.home-discovery-today { display: flex; width: fit-content; align-items: center; gap: 8px; min-height: 44px; margin: 14px auto 0; color: #e1bf80; font-weight: 800; text-decoration: underline; text-underline-offset: 4px; }
+.home-discovery-today:focus-visible { outline: 3px solid #fff7e8; outline-offset: 4px; }
+
+/* 11 dicembre 2026: home semplificata — scorciatoie sotto la ricerca, flusso unico «Cosa fare», Esplora in una riga. */
+.home-discovery-quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; margin: 14px auto 0; }
+.home-discovery-quick a { display: inline-flex; align-items: center; min-height: 44px; color: #e1bf80; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.home-discovery-quick a:focus-visible { outline: 3px solid #fff7e8; outline-offset: 4px; }
+.home-feed-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.home-feed-filters a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid rgba(202, 168, 106, .45); border-radius: 999px; color: #f7f2e9; font-size: 14px; font-weight: 600; text-decoration: none; }
+.home-feed-filters a[aria-current="page"] { background: #caa86a; border-color: #caa86a; color: #032126; }
+.home-feed-filters a:focus-visible { outline: 3px solid #caa86a; outline-offset: 3px; }
+.home-feed-badge { align-self: flex-start; padding: 2px 9px; border-radius: 999px; background: rgba(247, 242, 233, .12); color: #f7f2e9; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.home-feed-badge--experience { background: #caa86a; color: #032126; }
+.home-feed-empty { margin: 0; color: #d9e2df; }
+.home-explore-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 20px; padding: 18px 16px 24px; background: #032126; border-top: 1px solid rgba(202, 168, 106, .22); }
+.home-explore-links-title { color: #d9e2df; font-size: 14px; font-weight: 700; }
+.home-explore-links a { display: inline-flex; align-items: center; min-height: 44px; color: #e1bf80; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.home-explore-links a:focus-visible { outline: 3px solid #caa86a; outline-offset: 3px; }
+@media (max-width: 640px) {
+  .home-events-heading { flex-direction: column; align-items: flex-start; }
+}
+
+/* Fascia sottile per chi ha un'attività, in fondo alla home (11 dicembre 2026). */
+.home-operator-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 18px; padding: 18px 7vw; background: #032126; color: #f6ead9; border-top: 1px solid rgba(202, 168, 106, .25); text-align: center; }
+.home-operator-band p { margin: 0; font-size: 15px; }
+.home-operator-band a { color: #e1bf80; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.home-operator-band a:focus-visible { outline: 3px solid #caa86a; outline-offset: 3px; }
