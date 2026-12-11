@@ -5,25 +5,43 @@ import { ExperienceDetailActions } from "@/components/ExperienceDetailActions";
 import { ExperienceRequestForm } from "@/components/ExperienceRequestForm";
 import { SaveToCollectionButton } from "@/components/SaveToCollectionButton";
 import { UserBehaviorSignal } from "@/components/UserBehaviorSignal";
+import { bilingual } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n-server";
 import { getPublishedExperienceBySlug, getPublishedExperiencePartners, getPublishedFoodProductsByExperienceId } from "@/data/live";
 
 export const dynamic="force-dynamic";export const revalidate=0;
+const text = bilingual({
+  it: {
+    titleSuffix: "Esperienze BIMARIS", backNav: "Navigazione di ritorno", backArea: "Torna all’Area Operatore", backOperator: "Torna alla scheda operatore", backList: "Torna a esperienze ed eventi",
+    operator: "Operatore", partners: "In collaborazione con", gallery: "Altre foto dell’esperienza", openPhoto: (n: number) => `Apri foto ${n} in una nuova scheda`,
+    duration: "Durata", price: "Prezzo indicativo", from: "Da", area: "Territorio", meeting: "Punto di incontro", whatYouDo: "Cosa vivrai", originalLanguage: null as string | null,
+    productKicker: "Dall'esperienza al prodotto", productTitle: "Scopri ciò che stai assaggiando", productLead: "Approfondisci origine, identità e territorio dei prodotti protagonisti di questa esperienza.",
+    productFallback: "Sapori e territori", discover: "Scopri", productCta: "Scopri il prodotto →",
+  },
+  en: {
+    titleSuffix: "BIMARIS Experiences", backNav: "Back", backArea: "Back to the Business area", backOperator: "Back to the business page", backList: "Back to experiences and events",
+    operator: "Business", partners: "In partnership with", gallery: "More photos of the experience", openPhoto: (n: number) => `Open photo ${n} in a new tab`,
+    duration: "Duration", price: "Guide price", from: "From", area: "Area", meeting: "Meeting point", whatYouDo: "What you'll do", originalLanguage: "This description was written by the local business and is shown in Italian.",
+    productKicker: "From the experience to the product", productTitle: "Discover what you are tasting", productLead: "Learn about the origin, identity and home ground of the products at the heart of this experience.",
+    productFallback: "Food and places", discover: "Discover", productCta: "Discover the product →",
+  },
+});
 function legacyInterest(category?:string){if(category==="degustazioni")return "sapori";if(category==="mare")return "mare";if(category==="avventura")return "avventura";if(category==="trekking-natura")return "natura-trekking";return "esperienze";}
-export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{const{slug}=await params;const experience=await getPublishedExperienceBySlug(slug);if(!experience)return{};return{title:`${experience.name} | Esperienze BIMARIS`,description:experience.excerpt,openGraph:experience.imageUrl?{images:[experience.imageUrl]}:undefined};}
-export default async function ExperienceDetailPage({params,searchParams}:{params:Promise<{slug:string}>;searchParams:Promise<{operatore?:string;da?:string}>}){const{slug}=await params;const experience=await getPublishedExperienceBySlug(slug);if(!experience)notFound();const[products,partners]=await Promise.all([getPublishedFoodProductsByExperienceId(experience.id),getPublishedExperiencePartners(experience.id)]);const interestKey=experience.interestKey??legacyInterest(experience.category);const origin=await searchParams;
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{const{slug}=await params;const experience=await getPublishedExperienceBySlug(slug);if(!experience)return{};return{title:`${experience.name} | ${text[await getLang()].titleSuffix}`,description:experience.excerpt,openGraph:experience.imageUrl?{images:[experience.imageUrl]}:undefined};}
+export default async function ExperienceDetailPage({params,searchParams}:{params:Promise<{slug:string}>;searchParams:Promise<{operatore?:string;da?:string}>}){const{slug}=await params;const experience=await getPublishedExperienceBySlug(slug);if(!experience)notFound();const[products,partners]=await Promise.all([getPublishedFoodProductsByExperienceId(experience.id),getPublishedExperiencePartners(experience.id)]);const interestKey=experience.interestKey??legacyInterest(experience.category);const origin=await searchParams;const t=text[await getLang()];
 const returnOperator=origin.operatore && (origin.operatore===experience.operatorSlug || partners.some(partner=>partner.slug===origin.operatore)) ? origin.operatore : undefined;
 const taxonomy=[...(experience.interestNames??[]),...(experience.activityNames??[])];return <>
 <UserBehaviorSignal contentType="experience" contentId={experience.slug} interestKey={interestKey} weight={0.75}/>
 <div className="experience-page-surface">
 <section className="section experience-overview">
-  <nav className="experience-page-back" aria-label="Navigazione di ritorno"><Link href={returnOperator ? origin.da==="area-operatore" ? `/area-operatore?operatore=${encodeURIComponent(returnOperator)}&tab=esperienze` : `/operatori/${encodeURIComponent(returnOperator)}${origin.da==="profilo"?"?da=profilo":""}` : "/esperienze"}>← {returnOperator ? (origin.da==="area-operatore" ? "Torna all’Area Operatore" : "Torna alla scheda operatore") : "Torna a esperienze ed eventi"}</Link></nav>
+  <nav className="experience-page-back" aria-label={t.backNav}><Link href={returnOperator ? origin.da==="area-operatore" ? `/area-operatore?operatore=${encodeURIComponent(returnOperator)}&tab=esperienze` : `/operatori/${encodeURIComponent(returnOperator)}${origin.da==="profilo"?"?da=profilo":""}` : "/esperienze"}>← {returnOperator ? (origin.da==="area-operatore" ? t.backArea : t.backOperator) : t.backList}</Link></nav>
   <header className="experience-overview-heading">
     <div className="kicker">{experience.location}{taxonomy.length ? ` · ${taxonomy.join(" · ")}` : experience.categoryName ? ` · ${experience.categoryName}` : ""}</div>
     <h1>{experience.name}</h1>
     <p>{experience.excerpt}</p>
     <div className="experience-credits">
-      <div><strong>Operatore</strong> {experience.operatorSlug ? <Link className="text-link" href={`/operatori/${experience.operatorSlug}`}>{experience.operatorName}</Link> : experience.operatorName}</div>
-      {partners.length > 0 && <div><strong>In collaborazione con</strong> {partners.map((partner, index) => <span key={partner.slug ?? partner.name}>{index > 0 && " · "}{partner.slug ? <Link className="text-link" href={`/operatori/${partner.slug}`}>{partner.name}</Link> : partner.name}{partner.activity && ` (${partner.activity})`}</span>)}</div>}
+      <div><strong>{t.operator}</strong> {experience.operatorSlug ? <Link className="text-link" href={`/operatori/${experience.operatorSlug}`}>{experience.operatorName}</Link> : experience.operatorName}</div>
+      {partners.length > 0 && <div><strong>{t.partners}</strong> {partners.map((partner, index) => <span key={partner.slug ?? partner.name}>{index > 0 && " · "}{partner.slug ? <Link className="text-link" href={`/operatori/${partner.slug}`}>{partner.name}</Link> : partner.name}{partner.activity && ` (${partner.activity})`}</span>)}</div>}
     </div>
   </header>
   <div className={experience.imageUrl ? "experience-summary" : "experience-summary experience-summary-text-only"}>
@@ -34,10 +52,10 @@ const taxonomy=[...(experience.interestNames??[]),...(experience.activityNames??
       </figure>
     )}
       {experience.gallery.some(photo => photo.url !== experience.imageUrl) && (
-        <ul className="experience-gallery" aria-label="Altre foto dell’esperienza">
+        <ul className="experience-gallery" aria-label={t.gallery}>
           {experience.gallery.filter(photo => photo.url !== experience.imageUrl).map((photo, index) => (
             <li key={`${photo.url}:${index}`}>
-              <a href={photo.url} target="_blank" rel="noreferrer" aria-label={`Apri foto ${index + 2} in una nuova scheda`}>
+              <a href={photo.url} target="_blank" rel="noreferrer" aria-label={t.openPhoto(index + 2)}>
                 <img src={photo.url} alt={photo.alt} loading="lazy" decoding="async" />
               </a>
             </li>
@@ -46,15 +64,16 @@ const taxonomy=[...(experience.interestNames??[]),...(experience.activityNames??
       )}
     </div>
     <div className="experience-summary-content">
-    <aside className="detail-panel experience-info-panel"><ul className="list">{experience.duration&&<li><strong>Durata</strong><br/>{experience.duration}</li>}{experience.priceFrom!=null&&<li><strong>Prezzo indicativo</strong><br/>Da € {experience.priceFrom}</li>}<li><strong>Territorio</strong><br/>{experience.location}</li>{experience.meetingPoint&&<li><strong>Punto di incontro</strong><br/>{experience.meetingPoint}</li>}</ul>{experience.bookingNote&&<p className="muted experience-booking-note">{experience.bookingNote}</p>}<div className="experience-summary-actions"><ExperienceDetailActions experience={experience}/><SaveToCollectionButton itemType="experience" itemId={experience.slug} interestKey={interestKey}/></div><ExperienceRequestForm experience={experience}/></aside>
+    <aside className="detail-panel experience-info-panel"><ul className="list">{experience.duration&&<li><strong>{t.duration}</strong><br/>{experience.duration}</li>}{experience.priceFrom!=null&&<li><strong>{t.price}</strong><br/>{t.from} € {experience.priceFrom}</li>}<li><strong>{t.area}</strong><br/>{experience.location}</li>{experience.meetingPoint&&<li><strong>{t.meeting}</strong><br/>{experience.meetingPoint}</li>}</ul>{experience.bookingNote&&<p className="muted experience-booking-note">{experience.bookingNote}</p>}<div className="experience-summary-actions"><ExperienceDetailActions experience={experience}/><SaveToCollectionButton itemType="experience" itemId={experience.slug} interestKey={interestKey}/></div><ExperienceRequestForm experience={experience}/></aside>
     <div className="experience-summary-description">
-      <h2 className="experience-detail-title">Cosa vivrai</h2>
+      <h2 className="experience-detail-title">{t.whatYouDo}</h2>
+      {t.originalLanguage && <p className="muted" style={{ margin: "0 0 12px", fontSize: 13 }}>{t.originalLanguage}</p>}
       <p className="experience-detail-copy">{experience.description}</p>
     </div>
     </div>
   </div>
 </section>
-{products.length>0&&<section className="section sand"><div className="section-head"><div><div className="kicker">Dall'esperienza al prodotto</div><h2>Scopri ciò che stai assaggiando</h2></div><p>Approfondisci origine, identità e territorio dei prodotti protagonisti di questa esperienza.</p></div><div className="cards">{products.map(product=><article className="card card-hit-area" key={product.slug}><div className="card-body"><div className="kicker">{product.territoryName??"Sapori e territori"}</div><h3>{product.name}</h3>{product.excerpt&&<p>{product.excerpt}</p>}<Link className="text-link card-primary-link" href={`/sapori-territori/${product.slug}`} aria-label={`Scopri ${product.name}`}>Scopri il prodotto →</Link></div></article>)}</div></section>}
+{products.length>0&&<section className="section sand"><div className="section-head"><div><div className="kicker">{t.productKicker}</div><h2>{t.productTitle}</h2></div><p>{t.productLead}</p></div><div className="cards">{products.map(product=><article className="card card-hit-area" key={product.slug}><div className="card-body"><div className="kicker">{product.territoryName??t.productFallback}</div><h3>{product.name}</h3>{product.excerpt&&<p>{product.excerpt}</p>}<Link className="text-link card-primary-link" href={`/sapori-territori/${product.slug}`} aria-label={`${t.discover} ${product.name}`}>{t.productCta}</Link></div></article>)}</div></section>}
 </div>
 <style>{`
 html:has(.experience-page-surface){scroll-padding-top:90px}

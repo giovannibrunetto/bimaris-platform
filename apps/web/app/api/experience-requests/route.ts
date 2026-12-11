@@ -3,6 +3,7 @@ import { checkApiRateLimit } from "@/lib/api-rate-limit";
 import { deliverExperienceRequest } from "@/lib/experience-request-delivery";
 import { sendExperienceRequestConfirmation } from "@/lib/experience-request-email";
 import { createServiceClient } from "@/lib/supabase/server";
+import { LANG_COOKIE, parseLang } from "@/lib/i18n";
 
 function text(value: unknown, max: number) {
   return typeof value === "string" ? value.trim().replace(/[ \t]+/g, " ").slice(0, max) : "";
@@ -108,6 +109,8 @@ export async function POST(request: NextRequest) {
     experienceSlug: experience.slug,
     preferredDate,
     partySize: people,
+    // The receipt follows the language the visitor chose on the site (IT | EN).
+    lang: parseLang(request.cookies.get(LANG_COOKIE)?.value),
   });
 
   // The request is saved even if the mail fails: the operator always finds it in the Area Operatore.

@@ -1,5 +1,6 @@
 import "server-only";
 import { sendBimarisMail, type MailResult } from "@/lib/bimaris-mail";
+import type { Lang } from "@/lib/i18n";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || process.env.PUBLIC_SITE_URL || "https://www.bimarisnet.it";
 // Dedicated mailbox for experience requests (chosen: info@bimarisnet.it). Without its password the default BIMARIS sender is used.
@@ -101,12 +102,15 @@ export type ExperienceRequestConfirmation = {
   experienceSlug: string;
   preferredDate: string | null;
   partySize: number | null;
+  /** Language chosen by the visitor on the site; Italian when missing. */
+  lang?: Lang;
 };
 
 // Short receipt for the person who sent the form. It deliberately does not repeat the free-text message,
 // so the public form cannot be used to send arbitrary text to arbitrary addresses through BIMARIS.
 export function buildExperienceRequestConfirmation(input: ExperienceRequestConfirmation) {
   const page = `${SITE_URL}/esperienze/${encodeURIComponent(input.experienceSlug)}`;
+  if (input.lang === "en") return buildEnglishConfirmation(input, page);
   const details = [
     input.preferredDate ? `data desiderata ${italianDate(input.preferredDate)}` : null,
     input.partySize ? `${input.partySize} ${input.partySize === 1 ? "persona" : "persone"}` : null,
@@ -125,6 +129,29 @@ export function buildExperienceRequestConfirmation(input: ExperienceRequestConfi
     page,
     "",
     "Se non hai inviato tu questa richiesta, ignora questa email.",
+  ].join("\n");
+  return { subject, html, text };
+}
+
+function buildEnglishConfirmation(input: ExperienceRequestConfirmation, page: string) {
+  const details = [
+    input.preferredDate ? `preferred date ${italianDate(input.preferredDate)}` : null,
+    input.partySize ? `${input.partySize} ${input.partySize === 1 ? "person" : "people"}` : null,
+  ].filter(Boolean).join(", ");
+  const subject = `BIMARIS · We have forwarded your request to ${input.operatorName}`;
+  const html = `<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#1f2a33">
+<h1 style="font-size:22px">Request forwarded</h1>
+<p>Hello ${escapeHtml(input.visitorName)}, we have forwarded your request for <a href="${page}">${escapeHtml(input.experienceName)}</a> to <strong>${escapeHtml(input.operatorName)}</strong>${details ? ` (${escapeHtml(details)})` : ""}.</p>
+<p>The business will reply directly to this email address. Their reply may be in Italian.</p>
+<p style="font-size:12px;color:#5b6770">If you did not send this request, please ignore this email: you will not receive any other messages from BIMARIS.</p>
+</div>`;
+  const text = [
+    `Hello ${input.visitorName},`,
+    `we have forwarded your request for «${input.experienceName}» to ${input.operatorName}${details ? ` (${details})` : ""}.`,
+    "The business will reply directly to this email address. Their reply may be in Italian.",
+    page,
+    "",
+    "If you did not send this request, please ignore this email.",
   ].join("\n");
   return { subject, html, text };
 }

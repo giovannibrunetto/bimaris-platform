@@ -31,12 +31,12 @@ export type PublicEvent<T extends PublicEventInput = PublicEventInput> = T & Pub
 
 export type EventFilter = "tutti" | "oggi" | "weekend" | "gratis" | "bambini";
 
-export const eventFilters: { value: EventFilter; label: string }[] = [
-  { value: "tutti", label: "Tutti" },
-  { value: "oggi", label: "Oggi" },
-  { value: "weekend", label: "Weekend" },
-  { value: "gratis", label: "Gratis" },
-  { value: "bambini", label: "Con bambini" },
+export const eventFilters: { value: EventFilter; label: string; labelEn: string }[] = [
+  { value: "tutti", label: "Tutti", labelEn: "All" },
+  { value: "oggi", label: "Oggi", labelEn: "Today" },
+  { value: "weekend", label: "Weekend", labelEn: "Weekend" },
+  { value: "gratis", label: "Gratis", labelEn: "Free" },
+  { value: "bambini", label: "Con bambini", labelEn: "With children" },
 ];
 
 export function isEventFilter(value: unknown): value is EventFilter {
@@ -49,6 +49,7 @@ export const LONG_RUNNING_DAYS = 60;
 const romeDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" });
 const dayLong = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" });
 const dayShort = new Intl.DateTimeFormat("it-IT", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/Rome" });
+const dayLongEn = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" });
 const dayHeading = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Rome" });
 const timeFormat = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Rome" });
 const dayShortEn = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/Rome" });
@@ -206,23 +207,25 @@ export function applyEventFilter<E extends PublicEvent>(events: E[], filter: Eve
 }
 
 /** «sabato 12 dicembre 2026 alle 21:00», «sabato 12 dicembre 2026», «da … a …», «fino a …» when under way. */
-export function eventWhen(event: Pick<PublicEvent, "startsAt" | "endsAt" | "dateOnly" | "firstDay" | "lastDay">, now: Date = new Date()) {
+export function eventWhen(event: Pick<PublicEvent, "startsAt" | "endsAt" | "dateOnly" | "firstDay" | "lastDay">, now: Date = new Date(), lang: Lang = "it") {
   const start = new Date(event.startsAt);
   const today = romeToday(now);
+  const long = lang === "en" ? dayLongEn : dayLong;
   if (event.lastDay !== event.firstDay) {
     const end = new Date(event.endsAt as string);
-    return event.firstDay < today ? `in corso, fino a ${dayLong.format(end)}` : `da ${dayLong.format(start)} a ${dayLong.format(end)}`;
+    if (lang === "en") return event.firstDay < today ? `on now, until ${long.format(end)}` : `from ${long.format(start)} to ${long.format(end)}`;
+    return event.firstDay < today ? `in corso, fino a ${long.format(end)}` : `da ${long.format(start)} a ${long.format(end)}`;
   }
-  if (event.dateOnly) return dayLong.format(start);
+  if (event.dateOnly) return long.format(start);
   const end = event.endsAt ? new Date(event.endsAt) : null;
   const endTime = end && end.getTime() > start.getTime() ? `–${timeFormat.format(end)}` : "";
-  return `${dayLong.format(start)} alle ${timeFormat.format(start)}${endTime}`;
+  return `${long.format(start)} ${lang === "en" ? "at" : "alle"} ${timeFormat.format(start)}${endTime}`;
 }
 
 /** «ven 11 dic alle 20:30» for the list of other performances. */
-export function otherDateLabel(other: { startsAt: string; dateOnly: boolean }) {
-  const day = dayShort.format(new Date(other.startsAt));
-  return other.dateOnly ? day : `${day} alle ${timeFormat.format(new Date(other.startsAt))}`;
+export function otherDateLabel(other: { startsAt: string; dateOnly: boolean }, lang: Lang = "it") {
+  const day = (lang === "en" ? dayShortEn : dayShort).format(new Date(other.startsAt));
+  return other.dateOnly ? day : `${day} ${lang === "en" ? "at" : "alle"} ${timeFormat.format(new Date(other.startsAt))}`;
 }
 
 /** Day the event is listed under: today for events already under way. */
@@ -266,12 +269,12 @@ export function cardWhen(event: Pick<PublicEvent, "startsAt" | "endsAt" | "dateO
 
 /** Report reasons offered on the event page, in plain words. */
 export const reportReasons = [
-  { value: "data", label: "La data o l'orario sono sbagliati" },
-  { value: "luogo", label: "Il luogo è sbagliato" },
-  { value: "annullato", label: "L'evento è stato annullato o rinviato" },
-  { value: "non-evento", label: "Non è un evento" },
-  { value: "doppione", label: "È ripetuto più volte" },
-  { value: "altro", label: "Altro" },
+  { value: "data", label: "La data o l'orario sono sbagliati", labelEn: "The date or time is wrong" },
+  { value: "luogo", label: "Il luogo è sbagliato", labelEn: "The place is wrong" },
+  { value: "annullato", label: "L'evento è stato annullato o rinviato", labelEn: "The event was cancelled or postponed" },
+  { value: "non-evento", label: "Non è un evento", labelEn: "It isn't an event" },
+  { value: "doppione", label: "È ripetuto più volte", labelEn: "It is listed more than once" },
+  { value: "altro", label: "Altro", labelEn: "Something else" },
 ] as const;
 export type ReportReason = (typeof reportReasons)[number]["value"];
 export function reportReasonLabel(value: unknown) {
