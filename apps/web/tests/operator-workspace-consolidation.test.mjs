@@ -87,7 +87,8 @@ test("validated login eye, account header and no-op operator profile revision pr
   assert.match(login, /setShowPassword/);
   assert.match(header, /onAuthStateChange/);
   assert.match(header, /operator_memberships/);
-  assert.match(header, /"Area Operatore"/);
+  assert.match(header, /label: t\.operatorArea/);
+  assert.match(read("../lib/i18n.ts"), /operatorArea: "Area Operatore"/);
   assert.match(revision, /\["owner","manager"\]/);
   assert.match(revision, /const unchanged=/);
   assert.match(revision, /profile=unchanged/);

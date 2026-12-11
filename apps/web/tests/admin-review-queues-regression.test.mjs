@@ -140,7 +140,9 @@ test("top navigation exposes administrator only through server-verified MFA chec
   assert.match(header, /const adminLink = adminAccess\.visible/);
   assert.match(header, /: null;/);
   assert.doesNotMatch(header, /access !== "guest" \? \{ href: "\/admin\/login", label: "Accesso amministratore" \}/);
-  assert.match(header, /label: "Area Amministratore"/);
+  // Etichette in lib/i18n.ts (sito in italiano e inglese): l'italiano resta «Area Amministratore».
+  assert.match(header, /label: t\.adminArea/);
+  assert.match(read("../lib/i18n.ts"), /adminArea: "Area Amministratore"/);
   assert.match(header, /adminLink && <Link href=\{adminLink\.href\}/);
   assert.match(header, /adminLink && <Link href=\{adminLink\.href\} onClick=\{closeMobileMenu\}/);
   assert.doesNotMatch(route, /operator_memberships/);
@@ -312,7 +314,8 @@ test("shared tablet header switches to the accessible compact menu before links 
   assert.match(css, /\.site-header \.mobile-menu \{ display: block !important;/);
   assert.match(css, /max-height: calc\(100dvh - 84px\)/);
   assert.match(header, /<details className="mobile-menu" ref=\{mobileMenuRef\}>/);
-  assert.match(header, /aria-label="Navigazione mobile"/);
+  assert.match(header, /aria-label=\{t\.mobileNav\}/);
+  assert.match(read("../lib/i18n.ts"), /mobileNav: "Navigazione mobile"/);
   assert.match(header, /onClick=\{closeMobileMenu\}/);
 });
 
