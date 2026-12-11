@@ -7,7 +7,15 @@ import nodemailer from "nodemailer";
 // 3) Otherwise nothing is sent and the caller gets reason "not-configured".
 // Preview builds send only when BIMARIS_MAIL_ON_PREVIEW=1, so test sites stay silent by default.
 
-export type MailInput = { to: string; subject: string; html: string; text?: string };
+export type MailInput = {
+  to: string;
+  subject: string;
+  html: string;
+  text?: string;
+  replyTo?: string;
+  // Optional dedicated mailbox (e.g. for experience requests); falls back to the default sender when not fully configured.
+  sender?: { user?: string; pass?: string };
+};
 export type MailResult = { sent: true; via: "smtp" | "resend" } | { sent: false; reason: "not-configured" | "provider-error" };
 
 const SMTP_HOST = process.env.BIMARIS_SMTP_HOST || "smtps.aruba.it";
@@ -32,6 +40,7 @@ async function sendViaSmtp(input: MailInput, user: string, pass: string): Promis
     const result = await transport.sendMail({
       from: { name: SENDER_NAME, address: user },
       to: input.to,
+      replyTo: input.replyTo,
       subject: input.subject,
       html: input.html,
       text: input.text,
@@ -53,7 +62,7 @@ async function sendViaResend(input: MailInput, apiKey: string): Promise<MailResu
     method: "POST",
     signal: AbortSignal.timeout(5000),
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to: [input.to], subject: input.subject, html: input.html, text: input.text }),
+    body: JSON.stringify({ from, to: [input.to], subject: input.subject, html: input.html, text: input.text, ...(input.replyTo ? { reply_to: input.replyTo } : {}) }),
   }).catch(error => {
     console.error("BIMARIS mail Resend request failed", error);
     return null;
@@ -72,6 +81,7 @@ export async function sendBimarisMail(input: MailInput): Promise<MailResult> {
     console.info("BIMARIS mail skipped on preview (BIMARIS_MAIL_ON_PREVIEW not set)");
     return { sent: false, reason: "not-configured" };
   }
+  if (input.sender?.user && input.sender.pass) return sendViaSmtp(input, input.sender.user, input.sender.pass);
   const user = process.env.BIMARIS_SMTP_USER;
   // The candidature mailbox password is already stored on Vercel: reuse it when the sender is that mailbox.
   const pass = process.env.BIMARIS_SMTP_PASSWORD || (user === "candidature@bimarisnet.it" ? process.env.BIMARIS_CANDIDATURE_SMTP_PASSWORD : undefined);

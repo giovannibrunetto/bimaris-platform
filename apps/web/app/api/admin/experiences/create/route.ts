@@ -38,7 +38,7 @@ export async function POST(request:NextRequest){
   const duration=num(text(form.get("duration_minutes"),20)),price=num(text(form.get("price_from"),30));
   const {data:created,error}=await db.from("experiences").insert({operator_id:operatorId,experience_origin:origin,name,slug:`${slugify(name)}-${Date.now().toString(36)}`,category_id:categoryId,territory_id:territoryId,excerpt,description,why_selected:whySelected,duration_minutes:duration==null?null:Math.max(1,Math.round(duration)),price_from:price==null?null:Math.max(0,price),meeting_point:text(form.get("meeting_point"),500)||null,bookable:form.get("bookable")==="yes",published:false,review_status:"draft",draft_step:4,updated_at:new Date().toISOString()}).select("id").single();
   if(error||!created)throw error??new Error("experience-create-failed");createdId=created.id;
-  const participants=operatorIds.map((id,i)=>({experience_id:created.id,operator_id:id,role:i===0?"lead":"participant"}));
+  const participants=operatorIds.map((id,i)=>({experience_id:created.id,operator_id:id,role:i===0?"editor":"participant"}));
   const {error:participantsError}=await db.from("experience_operators").upsert(participants,{onConflict:"experience_id,operator_id"});if(participantsError)throw participantsError;
   let coverUrl:string|null=null;
   for(let i=0;i<photos.length;i++){

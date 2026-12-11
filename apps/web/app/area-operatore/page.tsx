@@ -8,6 +8,7 @@ import WizardReviewGuide from "./WizardReviewGuide";
 import OperatorLogoutButton from "./OperatorLogoutButton";
 import OperatorWorkspaceSwitcher from "./OperatorWorkspaceSwitcher";
 import OperatorWorkspacePanels from "./OperatorWorkspacePanels";
+import ExperienceRequestInbox, { type ExperienceRequestItem } from "./ExperienceRequestInbox";
 import "./operator-area.css";
 export const dynamic="force-dynamic";export const revalidate=0;
 type Operator={id:string;slug:string;name:string;category:string|null;published:boolean;selection_status:string;address:string|null;phone:string|null;whatsapp:string|null;email:string|null;website:string|null;instagram:string|null};
@@ -77,6 +78,14 @@ export default async function OperatorAreaPage({searchParams}:{searchParams:Prom
   const item={experience_id:c.experience_id,operator_id:c.operator_id,activity_label:c.activity_label,approval_status:c.approval_status,experience_name:e?.name??"Esperienza BIMARIS",proposing_operator_name:e?proposingNames.get(e.operator_id)??"Un operatore BIMARIS":"Un operatore BIMARIS"};
   collaborationsByOperator.set(c.operator_id,[...(collaborationsByOperator.get(c.operator_id)??[]),item]);
  }
+ const {data:requestData,error:requestError}=operatorIds.length?await userClient.from("experience_requests").select("id,operator_id,visitor_name,visitor_email,visitor_phone,preferred_date,party_size,message,status,created_at,experience:experiences(name,slug)").in("operator_id",operatorIds).order("created_at",{ascending:false}).limit(200):{data:[],error:null};
+ if(requestError)console.warn("BIMARIS experience requests read failed",requestError.code);
+ const requestsByOperator=new Map<string,ExperienceRequestItem[]>();
+ for(const r of (requestData??[]) as unknown as (Omit<ExperienceRequestItem,"experience_name"|"experience_slug">&{operator_id:string;experience:{name:string;slug:string}|{name:string;slug:string}[]|null})[]){
+  const e=Array.isArray(r.experience)?r.experience[0]:r.experience;
+  const item:ExperienceRequestItem={id:r.id,visitor_name:r.visitor_name,visitor_email:r.visitor_email,visitor_phone:r.visitor_phone,preferred_date:r.preferred_date,party_size:r.party_size,message:r.message,status:r.status,created_at:r.created_at,experience_name:e?.name??"Esperienza BIMARIS",experience_slug:e?.slug??null};
+  requestsByOperator.set(r.operator_id,[...(requestsByOperator.get(r.operator_id)??[]),item]);
+ }
  const metrics=new Map<string,Metric>(slugs.map(s=>[s,{...emptyMetric}]));for(const row of (metricResult.data??[]) as Record<string,unknown>[]){const slug=typeof row.operator_slug==="string"?row.operator_slug:null;if(!slug||!metrics.has(slug))continue;const n=(k:keyof Metric)=>Number(row[k]??0);metrics.set(slug,{viewers:n("viewers"),views:n("views"),contacts:n("contacts"),whatsapp:n("whatsapp"),booking:n("booking"),phone:n("phone"),email:n("email"),directions:n("directions"),website:n("website"),instagram:n("instagram")});}
  return <main className="operator-premium-area"><div className="operator-premium-shell">
  {rows.length===0?<section className="operator-premium-empty"><h1>Nessuna attività collegata</h1><p>Il tuo account è attivo, ma non è ancora associato a un operatore BIMARIS.</p><OperatorLogoutButton/></section>:<>
@@ -92,9 +101,11 @@ export default async function OperatorAreaPage({searchParams}:{searchParams:Prom
   const pendingCollaborations=collaborationsByOperator.get(operator_id)??[];
   const cards=[["Persone che ti hanno visto",m.viewers],["Visualizzazioni della scheda e delle esperienze",m.views],["Persone che ti hanno contattato",m.contacts],["Hanno aperto WhatsApp",m.whatsapp],["Hanno premuto Prenota",m.booking],["Hanno premuto Chiama",m.phone],["Hanno premuto Email",m.email],["Hanno chiesto le indicazioni",m.directions],["Hanno aperto il tuo sito",m.website],["Hanno aperto Instagram",m.instagram]] as const;
   return <OperatorWorkspacePanels key={operator_id}
-    initialTab={params.collaboration?"collaborations":params.experience||params.tab==="esperienze"?"experiences":params.tab==="statistiche"?"impact":params.tab==="profilo"||requestedParams.editProfile?"profile":"home"}
+    initialTab={params.collaboration?"collaborations":params.tab==="richieste"?"requests":params.experience||params.tab==="esperienze"?"experiences":params.tab==="statistiche"?"impact":params.tab==="profilo"||requestedParams.editProfile?"profile":"home"}
     operatorSlug={operator.slug}
     collaborationCount={pendingCollaborations.length}
+    requests={<ExperienceRequestInbox items={requestsByOperator.get(operator_id)??[]} canManage={canManage} unavailable={Boolean(requestError)}/>}
+    requestCount={(requestsByOperator.get(operator_id)??[]).filter(r=>r.status==="new").length}
     collaborations={b2bEnabledOperatorIds.has(operator_id)||Boolean(params.collaboration)?<div className="operator-collaboration-section">
       <div className="operator-collaboration-intro"><h2>Le tue collaborazioni</h2><p>Qui puoi gestire le richieste ricevute e trovare nuove opportunità nella rete BIMARIS.</p><a className="button action-open" href={`/area-operatore/network-b2b?operatore=${encodeURIComponent(operator.slug)}`}>Vai alla rete di operatori</a></div>
       {canManage&&<CollaborationInbox operatorId={operator_id} items={pendingCollaborations}/>}
