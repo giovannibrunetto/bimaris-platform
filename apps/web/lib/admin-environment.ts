@@ -37,5 +37,12 @@ export function resolveAdminEnvironment(env: NodeJS.ProcessEnv = process.env): A
   const stagingUrl = stagingSupabaseUrl(env.NEXT_PUBLIC_BIMARIS_STAGING_SUPABASE_URL);
   if (!stagingUrl || (target !== undefined && target !== "staging") ||
       env.BIMARIS_ADMIN_PRODUCTION_ENABLED !== undefined || url !== stagingUrl) return null;
+  // PR 93: only the dedicated preview alias may handle this branch's login.
+  if (deployment === "preview" && env.VERCEL_GIT_COMMIT_REF === "release/produzione-20261212") {
+    if (env.VERCEL_PROJECT_ID !== MAIN_PROJECT || target !== "staging" ||
+        stagingUrl !== "https://xwppvmfkgmyzsvndkjlc.supabase.co") return null;
+    const origin = "https://bimaris-platform-git-release-pro-a95763-giovannibrunetto84-1508.vercel.app";
+    return { supabaseUrl: stagingUrl, loginOrigin: origin, origins: [origin] };
+  }
   return { supabaseUrl: stagingUrl, loginOrigin: STAGING_ORIGINS[0], origins: STAGING_ORIGINS };
 }
