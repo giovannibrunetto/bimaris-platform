@@ -17,7 +17,8 @@ new Function("require", "module", "exports", envJs)(() => ({}), envModule, envMo
 const uuid = "11111111-1111-4111-8111-111111111111";
 const userId = "22222222-2222-4222-8222-222222222222";
 const token = `x.${Buffer.from(JSON.stringify({ session_id: uuid })).toString("base64url")}.y`;
-const staging = "https://nzdeoimwikhoidtladnu.supabase.co";
+// Since 12/12/2026 Production uses the former Staging project; Staging is set by env.
+const staging = "https://bimarisprovastagingx.supabase.co";
 
 async function runGuard(overrides = {}) {
   const state = {
@@ -36,7 +37,7 @@ async function runGuard(overrides = {}) {
   };
   const fakeRequire = (name) => {
     if (name === "server-only") return {};
-    if (name === "@/lib/admin-environment") return { resolveAdminEnvironment: () => envModule.exports.resolveAdminEnvironment({ VERCEL_ENV: "preview", NEXT_PUBLIC_SUPABASE_URL: state.publicUrl ?? undefined, ...state.env }) };
+    if (name === "@/lib/admin-environment") return { resolveAdminEnvironment: () => envModule.exports.resolveAdminEnvironment({ VERCEL_ENV: "preview", NEXT_PUBLIC_SUPABASE_URL: state.publicUrl ?? undefined, NEXT_PUBLIC_BIMARIS_STAGING_SUPABASE_URL: staging, ...state.env }) };
     if (name === "@/lib/supabase/user-server") return {
       createUserServerClient: async () => state.userAvailable ? { auth } : null,
     };
@@ -63,7 +64,10 @@ test("MFA runtime: valid staging aal2 super admin is accepted", async () => {
 });
 for (const [name, overrides] of [
   ["missing configuration", { publicUrl: null }],
-  ["production URL", { publicUrl: "https://vhvccwvcqdhiovpopsze.supabase.co" }],
+  ["production URL", { publicUrl: "https://nzdeoimwikhoidtladnu.supabase.co" }],
+  ["survey project URL", { publicUrl: "https://vhvccwvcqdhiovpopsze.supabase.co" }],
+  ["preview without Staging project configured", { env: { NEXT_PUBLIC_BIMARIS_STAGING_SUPABASE_URL: undefined } }],
+  ["Staging setting pointing to Production", { publicUrl: "https://nzdeoimwikhoidtladnu.supabase.co", env: { NEXT_PUBLIC_BIMARIS_STAGING_SUPABASE_URL: "https://nzdeoimwikhoidtladnu.supabase.co" } }],
   ["unavailable user client", { userAvailable: false }],
   ["missing session", { session: null }],
   ["session lookup error", { sessionError: { message: "unavailable" } }],
@@ -83,7 +87,7 @@ for (const [name, overrides] of [
   });
 }
 
-const production = "https://vhvccwvcqdhiovpopsze.supabase.co";
+const production = "https://nzdeoimwikhoidtladnu.supabase.co";
 const mainProject = "prj_KXD8HdV3hY2ipyN8DAdA7uhp6kgX";
 const approvedProduction = { VERCEL_ENV: "production", VERCEL_PROJECT_ID: mainProject, BIMARIS_ADMIN_ENVIRONMENT: "production", BIMARIS_ADMIN_PRODUCTION_ENABLED: "true" };
 test("REL-R02: explicitly approved Production configuration passes simulated AAL2 guard", async () => {
@@ -93,6 +97,7 @@ for (const [name, overrides] of [
   ["production without opt-in", { publicUrl: production, env: { ...approvedProduction, BIMARIS_ADMIN_PRODUCTION_ENABLED: undefined } }],
   ["production missing project", { publicUrl: production, env: { ...approvedProduction, VERCEL_PROJECT_ID: undefined } }],
   ["production pointing to staging", { env: approvedProduction }],
+  ["production pointing to the survey project", { publicUrl: "https://vhvccwvcqdhiovpopsze.supabase.co", env: approvedProduction }],
   ["preview with production opt-in", { publicUrl: production, env: { ...approvedProduction, VERCEL_ENV: "preview" } }],
   ["isolated project", { env: { VERCEL_PROJECT_ID: "prj_NsbtPm214NbbweDhUQvPnSaFM1rH" } }],
   ["survey configuration present", { env: { BIMARIS_SURVEY_PUBLIC_ONLY: "false" } }],

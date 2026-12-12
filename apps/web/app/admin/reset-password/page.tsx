@@ -2,13 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
-
-const STAGING_HOST = "nzdeoimwikhoidtladnu.supabase.co";
+import { isAdminSupabaseUrl } from "@/lib/supabase-projects";
 
 function authClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key || new URL(url).hostname !== STAGING_HOST) return null;
+  if (!url || !key || !isAdminSupabaseUrl(url)) return null;
   return createBrowserClient(url, key, { auth: { detectSessionInUrl: false } });
 }
 
@@ -32,7 +31,7 @@ export default function AdminPasswordRecovery() {
 
   useEffect(() => {
     const supabase = authClient();
-    if (!supabase) { setMessage("Recupero disponibile solo in Staging."); return; }
+    if (!supabase) { setMessage("Recupero non disponibile in questo ambiente."); return; }
     let active = true;
     // This page handles the PKCE code explicitly. Automatic URL detection
     // is disabled to prevent consuming the one-time code twice.

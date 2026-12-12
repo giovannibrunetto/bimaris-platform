@@ -1,7 +1,14 @@
 import "server-only";
 
-const STAGING_URL = "https://nzdeoimwikhoidtladnu.supabase.co";
-const PRODUCTION_URL = "https://vhvccwvcqdhiovpopsze.supabase.co";
+// Kept self-contained (tests load this file on its own); same values as lib/supabase-projects.ts.
+// Since 12/12/2026 the former Staging project is the Production database. Preview uses the
+// test project set in NEXT_PUBLIC_BIMARIS_STAGING_SUPABASE_URL; unset means no Staging admin.
+const PRODUCTION_URL = "https://nzdeoimwikhoidtladnu.supabase.co";
+const SURVEY_URL = "https://vhvccwvcqdhiovpopsze.supabase.co";
+function stagingSupabaseUrl(value: string | undefined): string | null {
+  if (!value || !/^https:\/\/[a-z]{20}\.supabase\.co$/.test(value)) return null;
+  return value === PRODUCTION_URL || value === SURVEY_URL ? null : value;
+}
 const MAIN_PROJECT = "prj_KXD8HdV3hY2ipyN8DAdA7uhp6kgX";
 const STAGING_ORIGINS = [
   "https://bimaris-platform-git-fix-dt16-is-347443-giovannibrunetto84-1508.vercel.app",
@@ -27,7 +34,8 @@ export function resolveAdminEnvironment(env: NodeJS.ProcessEnv = process.env): A
   }
   if (deployment !== "preview" && deployment !== "development" &&
       !(deployment === undefined && env.NODE_ENV === "development")) return null;
-  if ((target !== undefined && target !== "staging") ||
-      env.BIMARIS_ADMIN_PRODUCTION_ENABLED !== undefined || url !== STAGING_URL) return null;
-  return { supabaseUrl: STAGING_URL, loginOrigin: STAGING_ORIGINS[0], origins: STAGING_ORIGINS };
+  const stagingUrl = stagingSupabaseUrl(env.NEXT_PUBLIC_BIMARIS_STAGING_SUPABASE_URL);
+  if (!stagingUrl || (target !== undefined && target !== "staging") ||
+      env.BIMARIS_ADMIN_PRODUCTION_ENABLED !== undefined || url !== stagingUrl) return null;
+  return { supabaseUrl: stagingUrl, loginOrigin: STAGING_ORIGINS[0], origins: STAGING_ORIGINS };
 }

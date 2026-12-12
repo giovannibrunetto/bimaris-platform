@@ -5,9 +5,15 @@ import { createServiceClient } from "@/lib/supabase/server";
 export const TEST_COOKIE = "bimaris_survey_test";
 export const TEST_SECONDS = 1800;
 const secret = () => process.env.BIMARIS_SURVEY_TEST_SECRET ?? "";
+// Test survey runs only against the Staging test project (see lib/supabase-projects.ts).
+function isStagingSupabaseUrl(url: string | undefined) {
+  const staging = process.env.NEXT_PUBLIC_BIMARIS_STAGING_SUPABASE_URL;
+  return !!url && !!staging && url === staging && /^https:\/\/[a-z]{20}\.supabase\.co$/.test(staging)
+    && staging !== "https://nzdeoimwikhoidtladnu.supabase.co" && staging !== "https://vhvccwvcqdhiovpopsze.supabase.co";
+}
 export function surveyConfigured() {
   return (process.env.VERCEL_ENV === "preview" || process.env.NODE_ENV === "development")
-    && process.env.NEXT_PUBLIC_SUPABASE_URL === "https://nzdeoimwikhoidtladnu.supabase.co"
+    && isStagingSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL)
     && secret().length >= 32;
 }
 export function equalSecret(candidate: string) {

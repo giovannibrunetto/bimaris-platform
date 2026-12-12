@@ -13,7 +13,7 @@ export function surveyLiveConfigured() {
     && process.env.BIMARIS_SURVEY_PUBLIC_ONLY === "true"
     && process.env.VERCEL_ENV === "production"
     && process.env.BIMARIS_SURVEY_COLLECTION_MODE === "live"
-    && /^[a-z]{20}$/.test(ref) && ref !== "nzdeoimwikhoidtladnu"
+    && /^[a-z]{20}$/.test(ref) && `https://${ref}.supabase.co` !== process.env.NEXT_PUBLIC_BIMARIS_STAGING_SUPABASE_URL
     && process.env.NEXT_PUBLIC_SUPABASE_URL === `https://${ref}.supabase.co`
     && (process.env.BIMARIS_SURVEY_LIVE_SECRET?.length ?? 0) >= 32;
 }

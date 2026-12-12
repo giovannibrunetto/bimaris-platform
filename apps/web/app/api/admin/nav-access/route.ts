@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createUserServerClient } from "@/lib/supabase/user-server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { isAuthorizedAdmin } from "@/lib/admin-access";
+import { isAdminSupabaseUrl } from "@/lib/supabase-projects";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -13,8 +14,8 @@ export async function GET() {
   const headers = { "Cache-Control": "private, no-store, max-age=0" };
   const hidden = () => NextResponse.json({ visible: false, verified: false }, { headers });
 
-  // Fail closed when the Preview is not connected to the isolated Staging project.
-  if (process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://nzdeoimwikhoidtladnu.supabase.co") return hidden();
+  // Fail closed unless the site is connected to the Production or the Staging admin project.
+  if (!isAdminSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL)) return hidden();
   const client = await createUserServerClient();
   if (!client) return hidden();
   const { data, error } = await client.auth.getUser();

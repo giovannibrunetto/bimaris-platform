@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { isStagingSupabaseUrl } from "@/lib/supabase-projects";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Accesso MFA · BIMARIS", robots: { index: false, follow: false } };
@@ -12,7 +13,7 @@ export default function MfaStagingPage() {
   if (
     process.env.VERCEL_ENV !== "preview" ||
     process.env.VERCEL_GIT_COMMIT_REF !== "feature/admin-individual-mfa" ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://nzdeoimwikhoidtladnu.supabase.co"
+    !isStagingSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL)
   ) notFound();
   redirect("/admin/login");
 }

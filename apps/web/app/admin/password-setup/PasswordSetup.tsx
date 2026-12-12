@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
-const STAGING = "https://nzdeoimwikhoidtladnu.supabase.co";
+import { isAdminSupabaseUrl } from "@/lib/supabase-projects";
 function getClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (url !== STAGING || !key) return null;
+  if (!url || !isAdminSupabaseUrl(url) || !key) return null;
   return createBrowserClient(url, key);
 }
 export default function PasswordSetup() {
@@ -17,7 +17,7 @@ export default function PasswordSetup() {
   const [message,setMessage] = useState("");
   useEffect(() => {
     const supabase=getClient();
-    if(!supabase) { setMessage("Ambiente Staging non disponibile."); return; }
+    if(!supabase) { setMessage("Servizio non disponibile in questo ambiente."); return; }
     let live=true;
     // Supabase SSR processes the PKCE code in the callback route.
     supabase.auth.getUser().then(({data}) => { if(live && data.user && new URLSearchParams(window.location.search).get("recovery")==="verified") setMode("update"); });

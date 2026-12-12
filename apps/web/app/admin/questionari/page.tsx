@@ -7,6 +7,7 @@ import { isAuthorizedAdmin } from "@/lib/admin-access";
 import { questions } from "@/app/questionario-cittadini/questions";
 import OpenAnswers, { type IdeasPage, type SearchResult } from "./OpenAnswers";
 import "./questionari.css";
+import { SURVEY_SUPABASE_URL } from "@/lib/supabase-projects";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -37,7 +38,7 @@ function isIdeas(v:unknown):v is IdeasPage {
 function reportingClient() {
   const url=process.env.BIMARIS_SURVEY_REPORTING_URL;
   const key=process.env.BIMARIS_SURVEY_REPORTING_SECRET_KEY;
-  if(url!=="https://vhvccwvcqdhiovpopsze.supabase.co" || !key || key.length<24) return null;
+  if(url!==SURVEY_SUPABASE_URL || !key || key.length<24) return null;
   return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
 }
 function answerPage(value: string | FormDataEntryValue | null | undefined) {

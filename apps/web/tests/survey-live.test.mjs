@@ -40,7 +40,7 @@ for(const [name,modify] of [
  ['wrong isolated project',()=>process.env.BIMARIS_SURVEY_PUBLIC_PROJECT_ID='prj_KXD8HdV3hY2ipyN8DAdA7uhp6kgX'],
  ['public only off',()=>process.env.BIMARIS_SURVEY_PUBLIC_ONLY='false'],
  ['disabled switch',()=>delete process.env.BIMARIS_SURVEY_COLLECTION_MODE],
- ['staging database',()=>{process.env.BIMARIS_SURVEY_LIVE_PROJECT_REF='nzdeoimwikhoidtladnu';process.env.NEXT_PUBLIC_SUPABASE_URL='https://nzdeoimwikhoidtladnu.supabase.co';}],
+ ['staging database',()=>{process.env.BIMARIS_SURVEY_LIVE_PROJECT_REF='bimarisprovastagingx';process.env.NEXT_PUBLIC_SUPABASE_URL='https://bimarisprovastagingx.supabase.co';process.env.NEXT_PUBLIC_BIMARIS_STAGING_SUPABASE_URL='https://bimarisprovastagingx.supabase.co';}],
  ['mismatched project',()=>process.env.NEXT_PUBLIC_SUPABASE_URL='https://bbbbbbbbbbbbbbbbbbbb.supabase.co'],
  ['missing project',()=>delete process.env.BIMARIS_SURVEY_LIVE_PROJECT_REF],
  ['short secret',()=>process.env.BIMARIS_SURVEY_LIVE_SECRET='short']
