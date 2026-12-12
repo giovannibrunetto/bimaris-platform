@@ -98,7 +98,7 @@ export default async function Home({ searchParams }: { searchParams?: Promise<{ 
       {(feed.length > 0 || filter !== "tutti") && <section className="home-events" id="cosa-fare" aria-labelledby="home-events-title">
         <div className="home-events-inner">
           <header className="home-events-heading">
-            <h2 id="home-events-title">{t.feedTitle}</h2>
+            <h2 id="home-events-title">{feed.length > 0 && feed.every(item => item.kind === "event") ? picks.title : t.feedTitle}</h2>
             {hasExperiences && <nav className="home-feed-filters" aria-label={t.feedFilterLabel}>
               {filters.map(([value, label]) => <Link key={value} href={value === "tutti" ? "/#cosa-fare" : `/?cosa=${value}#cosa-fare`} aria-current={filter === value ? "page" : undefined}>{label}</Link>)}
             </nav>}

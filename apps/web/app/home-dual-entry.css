@@ -192,3 +192,29 @@
 .home-operator-band p { margin: 0; font-size: 15px; }
 .home-operator-band a { color: #e1bf80; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .home-operator-band a:focus-visible { outline: 3px solid #caa86a; outline-offset: 3px; }
+
+/* Su telefono, separa la ricerca dal flusso di eventi ed esperienze. */
+@media (max-width: 760px) {
+  .home-discovery { padding-bottom: 24px; }
+  .home-discovery-content { padding-top: 24px; }
+  .home-discovery-heading { margin-bottom: 20px; }
+  .home-discovery-heading h1 {
+    margin-bottom: 10px;
+    font-size: clamp(29px, 7.2vw, 36px);
+    line-height: 1.12;
+  }
+  .home-discovery-heading p {
+    max-width: 34ch;
+    margin-inline: auto;
+    line-height: 1.45;
+  }
+  .home-discovery-quick {
+    gap: 0 16px;
+    margin: 18px 16px 0;
+  }
+  .home-discovery-quick a { font-size: 15px; }
+  .home-events { padding-block-start: 28px; }
+  .home-events-heading { margin-bottom: 18px; }
+  .home-feed-filters a { min-height: 44px; }
+  .home-events-grid { gap: 14px; }
+}
