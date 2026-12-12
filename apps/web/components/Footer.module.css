@@ -53,52 +53,73 @@
   line-height:1.2;
 }
 
-@media (max-width:760px) {
-  .footer {
-    padding:9px 14px 8px;
-    grid-template-columns:94px minmax(0,1fr);
-    grid-template-areas:
-      "brand links"
-      "copyright copyright";
-    column-gap:12px;
-    row-gap:6px;
-    align-items:center;
-  }
-
-  .brand {
-    width:94px;
-    height:35px;
-  }
-
-  .links {
-    justify-content:flex-start;
-    align-content:center;
-    gap:5px 9px;
-    font-size:9px;
-    line-height:1.15;
-  }
-
-  .copyright {
-    text-align:right;
-    font-size:8px;
-  }
+.storiesFooter {
+  grid-template-columns:1fr;
+  grid-template-areas:
+    "brand"
+    "links"
+    "copyright";
+  justify-items:center;
+  row-gap:12px;
+  padding:22px 24px 18px;
 }
 
-@media (max-width:390px) {
-  .footer {
-    grid-template-columns:84px minmax(0,1fr);
-    column-gap:9px;
-    padding-left:12px;
-    padding-right:12px;
-  }
+.storiesFooter .brand {
+  width:172px;
+  height:54px;
+}
 
-  .brand {
-    width:84px;
-    height:32px;
-  }
+.storiesFooter .links {
+  justify-content:center;
+  gap:10px 26px;
+  font-size:13px;
+}
 
-  .links {
-    gap:4px 7px;
-    font-size:8px;
+.storiesFooter .copyright {
+  text-align:center;
+  white-space:normal;
+  font-size:10px;
+  line-height:1.3;
+}
+
+@media (max-width:760px) {
+  .footer, .storiesFooter {
+    padding:18px 16px 16px;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"brand" "links" "copyright";
+    justify-items:center;
+    row-gap:10px;
+  }
+  .brand, .storiesFooter .brand {
+    width:132px;
+    height:42px;
+  }
+  .links, .storiesFooter .links {
+    width:100%;
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    align-items:center;
+    gap:4px 14px;
+    font-size:13px;
+    line-height:1.35;
+  }
+  .links a {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:44px;
+    padding:4px 2px;
+    text-align:center;
+  }
+  .links a:focus-visible {
+    outline:2px solid #f1ca8a;
+    outline-offset:2px;
+  }
+  .copyright, .storiesFooter .copyright {
+    text-align:center;
+    white-space:normal;
+    font-size:11px;
+    line-height:1.4;
   }
 }

@@ -1,0 +1,121 @@
+/* BIMARIS — culture detail density correction.
+   Desktop-only overrides: monument pages must privilege image and content,
+   while hero and sources remain supporting structures. */
+@media (min-width: 821px) {
+  .culture-detail-hero {
+    padding-top: 18px !important;
+    padding-bottom: 18px !important;
+  }
+
+  .culture-detail-hero h1 {
+    max-width: 980px !important;
+    margin-top: 5px !important;
+    margin-bottom: 7px !important;
+    font-size: clamp(36px, 2.7vw, 46px) !important;
+    line-height: 1.02 !important;
+  }
+
+  .culture-detail-hero p {
+    max-width: 980px !important;
+    font-size: 15px !important;
+    line-height: 1.42 !important;
+  }
+
+  .culture-detail-actions {
+    margin-top: 11px !important;
+    gap: 9px !important;
+    align-items: center !important;
+  }
+
+  /* SaveToCollectionButton ships with an inline top margin on its wrapper.
+     Inside the culture hero that margin displaced the second CTA vertically.
+     Normalize the wrapper and both controls at template level so every
+     monument/detail page inherits the same baseline and height. */
+  .culture-detail-actions > div {
+    margin-top: 0 !important;
+    display: flex;
+    align-items: center;
+  }
+
+  .culture-detail-actions .button,
+  .culture-detail-actions > div > button {
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 40px !important;
+    padding: 9px 15px !important;
+    margin: 0 !important;
+    font-size: 13px !important;
+    line-height: 1.2 !important;
+  }
+
+  .culture-detail-media {
+    padding-top: 18px !important;
+  }
+
+  .culture-detail-main-photo img {
+    height: clamp(340px, 42vw, 520px) !important;
+  }
+
+  .culture-detail-main-photo--preserve img {
+    height: clamp(410px, 49vw, 610px) !important;
+  }
+
+  .culture-detail-story {
+    grid-template-columns: minmax(0, 1.7fr) minmax(300px, .72fr) !important;
+    gap: 46px !important;
+    padding-top: 38px !important;
+    padding-bottom: 30px !important;
+  }
+
+  .culture-detail-copy {
+    max-width: 800px !important;
+  }
+
+  .culture-detail-copy h2 {
+    margin-bottom: 16px !important;
+    font-size: clamp(32px, 3.2vw, 42px) !important;
+  }
+
+  .culture-detail-sources {
+    padding-top: 0 !important;
+    padding-bottom: 18px !important;
+  }
+
+  .culture-detail-sources-card {
+    padding: 16px 20px !important;
+    border-radius: 16px !important;
+    box-shadow: none !important;
+  }
+
+  .culture-detail-sources .kicker {
+    margin-bottom: 3px !important;
+    font-size: 10px !important;
+  }
+
+  .culture-detail-sources h2 {
+    margin: 3px 0 9px !important;
+    font-size: 28px !important;
+    line-height: 1.05 !important;
+  }
+
+  .culture-detail-source-list {
+    margin-top: 0 !important;
+    gap: 0 22px !important;
+  }
+
+  .culture-detail-source-list li {
+    padding: 7px 0 !important;
+    font-size: 13px !important;
+    line-height: 1.35 !important;
+  }
+
+  .culture-detail-source-list a {
+    margin-bottom: 1px !important;
+  }
+
+  .culture-detail-back {
+    padding-bottom: 16px !important;
+  }
+}

@@ -1,3 +1,4 @@
+import { rejectCrossSiteOperatorMutation } from "@/lib/operator-request-origin";
 import { NextRequest, NextResponse } from "next/server";
 import { createUserServerClient } from "@/lib/supabase/user-server";
 import { B2B_TAGS, COLLABORATION_TYPES, CUSTOMER_SEGMENTS, LANGUAGES, AVAILABILITY_MODES } from "@/lib/b2b";
@@ -26,11 +27,13 @@ export async function GET(req: NextRequest) {
   const ctx = await getContext(operatorId);
   if ("error" in ctx) return ctx.error;
   const { data, error } = await ctx.supabase.from("operator_b2b_profiles").select("*").eq("operator_id", operatorId).maybeSingle();
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (error) { console.error("B2B profile write failed", error.code); return NextResponse.json({ error: "Salvataggio non riuscito: controlla i dati inseriti e riprova." }, { status: 400 }); }
   return NextResponse.json({ profile: data ?? null, canManage: ["owner", "manager"].includes(ctx.role) });
 }
 
 export async function POST(req: NextRequest) {
+ const originError = rejectCrossSiteOperatorMutation(req);
+ if (originError) return originError;
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
   const operatorId = typeof body?.operator_id === "string" ? body.operator_id : null;
   if (!operatorId) return NextResponse.json({ error: "operator_id mancante" }, { status: 400 });
@@ -75,6 +78,6 @@ export async function POST(req: NextRequest) {
   }
 
   const { data, error } = await ctx.supabase.from("operator_b2b_profiles").upsert(payload, { onConflict: "operator_id" }).select("*").single();
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (error) { console.error("B2B profile write failed", error.code); return NextResponse.json({ error: "Salvataggio non riuscito: controlla i dati inseriti e riprova." }, { status: 400 }); }
   return NextResponse.json({ profile: data });
 }

@@ -1,0 +1,40 @@
+\set ON_ERROR_STOP 1
+insert into public.mai_sources(source_id,name,url,origin,authorization_status,enabled) values('TERR-05/v5:MAI-SRC-027','Associazione PFM','https://www.associazionepfm.it/escursioni/events/','registry_master','authorized',true) on conflict (source_id) do nothing;
+set role service_role;
+select public.mai_ingest_events('TERR-05/v5:MAI-SRC-027', null, '[{"mai_key":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","facts_hash":"1111111111111111111111111111111111111111111111111111111111111111","title":"T","starts_at":"2026-12-13T08:30:00+01:00","source_url":"https://www.associazionepfm.it/escursioni/event/x/"}]'::jsonb) as ingest;
+reset role;
+select count(*) as visible_before from public.events where published; 
+set role anon; select count(*) as anon_before from public.events where source_type='mai'; reset role;
+set role service_role;
+select public.mai_approve_publish_event((select id from public.events where source_type='mai'),'admin-test') as approve1;
+select public.mai_approve_publish_event((select id from public.events where source_type='mai'),'admin-test') as approve_replay;
+reset role;
+set role anon; select count(*) as anon_after, bool_and(verification_status='verified') as v from public.events where source_type='mai'; reset role;
+select jsonb_array_length(metadata->'admin_publication_log') as log_len from public.events where source_type='mai';
+set role service_role;
+select public.mai_ingest_events('TERR-05/v5:MAI-SRC-027', null, '[{"mai_key":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","facts_hash":"2222222222222222222222222222222222222222222222222222222222222222","title":"T rinviato","starts_at":"2026-12-14T08:30:00+01:00","source_url":"https://www.associazionepfm.it/escursioni/event/x/"}]'::jsonb) as ingest_change_after_publish;
+select public.mai_withdraw_event((select id from public.events where source_type='mai'),'admin-test','withdraw') as withdraw;
+select public.mai_withdraw_event((select id from public.events where source_type='mai'),'admin-test','withdraw') as withdraw_replay;
+reset role;
+select title, verification_status, published, metadata->>'mai_update_flag' as flag from public.events where source_type='mai';
+set role anon; select count(*) as anon_after_withdraw from public.events where source_type='mai'; reset role;
+set role service_role;
+select public.mai_approve_publish_event((select id from public.events where source_type='mai'),'a') as republish;
+select public.mai_withdraw_event((select id from public.events where source_type='mai'),'a','cancel') as cancel;
+reset role;
+select verification_status, published from public.events where source_type='mai';
+set role authenticated;
+do $$ begin begin perform public.mai_approve_publish_event(gen_random_uuid(),'x'); raise exception 'NO_GUARD'; exception when insufficient_privilege then null; end; end $$;
+reset role;
+select 'privileges-ok' as r;
+-- legacy two-step approval of a MAI event must be refused by the database
+begin;
+set role service_role;
+select public.mai_ingest_events('TERR-05/v5:MAI-SRC-027', null, '[{"mai_key":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","facts_hash":"3333333333333333333333333333333333333333333333333333333333333333","title":"U","starts_at":"2026-12-20T08:30:00+01:00","source_url":"https://www.associazionepfm.it/escursioni/event/y/"}]'::jsonb) as ingest2;
+do $$ begin
+  begin update public.events set verification_status='verified' where metadata->>'mai_key'='cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc'; raise exception 'NO_TRIGGER';
+  exception when raise_exception then if sqlerrm<>'MAI_APPROVAL_REQUIRES_PUBLICATION' then raise; end if; end;
+end $$;
+reset role;
+rollback;
+select 'trigger-ok' as r;

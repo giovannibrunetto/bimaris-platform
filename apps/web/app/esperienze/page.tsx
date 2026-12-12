@@ -1,87 +1,178 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { bilingual, offerText } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n-server";
+import { redirect } from "next/navigation";
 import { ExperienceExplorer } from "@/components/ExperienceExplorer";
 import { getPublishedExperiences } from "@/data/live";
-import type { CategorySlug } from "@/lib/types";
+import { getPublishedAppointments } from "@/data/public-appointments";
+import { experienceCategories, isExperienceCategory } from "@/lib/experience-categories";
+import { cardWhen, dayHeadingLabel, isLongRunning, listingDay, shortPlace } from "@/lib/public-events";
+import "./experience-categories.css";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export const metadata: Metadata = {
-  title: "Esperienze a Messina | BIMARIS",
-  description: "Esperienze selezionate a Messina e provincia: degustazioni, mare, avventura, trekking, visite guidate e laboratori scelti da BIMARIS.",
-};
+const meta = bilingual<Metadata>({
+  it: {
+    title: "Esperienze ed eventi a Messina | BIMARIS",
+    description: "Scopri le esperienze proposte dagli operatori e gli eventi verificati da BIMARIS a Messina e provincia.",
+  },
+  en: {
+    title: "Experiences and events in Messina | BIMARIS",
+    description: "Discover the experiences offered by local businesses and the events checked by BIMARIS in Messina and its province.",
+  },
+});
 
-const experienceCategories: Array<{ slug: CategorySlug; title: string; text: string }> = [
-  { slug: "degustazioni", title: "Degustazioni", text: "Cantine, produttori e incontri dedicati ai sapori del territorio." },
-  { slug: "mare", title: "Mare", text: "Navigazioni, attività nello Stretto e modi autentici di vivere il mare." },
-  { slug: "avventura", title: "Avventura", text: "Rafting e attività dinamiche per scoprire il territorio in modo diverso." },
-  { slug: "trekking-natura", title: "Trekking e natura", text: "Escursioni, sentieri e attività all'aperto tra monti e paesaggi messinesi." },
-  { slug: "visite-guidate", title: "Visite guidate", text: "Esperienze accompagnate per conoscere luoghi, storia e patrimonio locale." },
-  { slug: "artigianato-laboratori", title: "Artigianato e laboratori", text: "Botteghe, lavorazioni e attività pratiche legate ai saperi del territorio." },
-];
+export async function generateMetadata(): Promise<Metadata> {
+  return meta[await getLang()];
+}
 
-export default async function ExperiencesPage() {
-  const experiences = await getPublishedExperiences();
-  const availableCategories = new Set<CategorySlug>(experiences.map(experience => experience.category));
+const views = [
+  { value: "tutti", href: "/esperienze" },
+  { value: "esperienze", href: "/esperienze?tipo=esperienze" },
+  { value: "appuntamenti", href: "/eventi" },
+] as const;
+
+const text = bilingual({
+  it: {
+    views: { tutti: "Tutti", esperienze: "Esperienze", appuntamenti: "Eventi" },
+    viewsLabel: "Tipo di proposta",
+    nextEvents: "Prossimi eventi",
+    nextEventsLead: "Concerti, teatro, feste ed escursioni dei prossimi giorni.",
+    noEvents: "Nessun evento in programma.",
+    open: "Apri",
+    openEvent: "Apri l'evento →",
+    allEvents: "Vedi tutti gli eventi →",
+    chooseCategory: "Scegli una categoria",
+    available: "Esperienze disponibili",
+    noneAvailable: "Nessuna esperienza disponibile",
+    seeOffers: "Vedi le proposte",
+    openCategory: "Apri la categoria",
+    experiences: "Esperienze",
+    experiencesLead: "Attività proposte dagli operatori BIMARIS. Cerca per categoria e zona.",
+    apply: "Presenta la tua candidatura →",
+  },
+  en: {
+    views: { tutti: "All", esperienze: "Experiences", appuntamenti: "Events" },
+    viewsLabel: "Type of listing",
+    nextEvents: "Upcoming events",
+    nextEventsLead: "Concerts, theatre, festivals and excursions in the coming days.",
+    noEvents: "No events scheduled.",
+    open: "Open",
+    openEvent: "Open the event →",
+    allEvents: "See all events →",
+    chooseCategory: "Choose a category",
+    available: "Experiences available",
+    noneAvailable: "No experiences available",
+    seeOffers: "See what's on offer",
+    openCategory: "Open the category",
+    experiences: "Experiences",
+    experiencesLead: "Activities offered by BIMARIS businesses. Search by category and area.",
+    apply: "List your business →",
+  },
+});
+
+/** Events shown here before «Vedi tutti gli eventi»: the full agenda lives on /eventi. */
+const APPOINTMENT_PREVIEW = 6;
+
+export default async function ExperiencesPage({ searchParams }: {
+  searchParams?: Promise<{ categoria?: string; tipo?: string }>;
+}) {
+  const params = await searchParams;
+  const lang = await getLang();
+  const offer = offerText[lang];
+  const t = text[lang];
+  // The events agenda has its own page, with quick filters.
+  if (params?.tipo === "appuntamenti") redirect("/eventi");
+  const initialCategory = isExperienceCategory(params?.categoria) ? params.categoria : "all";
+  const selected = views.find(view => view.value === params?.tipo)?.value
+    ?? (initialCategory === "all" ? "tutti" : "esperienze");
+  const showExperiences = selected !== "appuntamenti";
+  const showAppointments = selected !== "esperienze";
+  const [experiences, appointments] = await Promise.all([
+    showExperiences ? getPublishedExperiences() : Promise.resolve([]),
+    showAppointments ? getPublishedAppointments() : Promise.resolve([]),
+  ]);
+  const now = new Date();
+  const nextAppointments = appointments.filter(item => !isLongRunning(item)).slice(0, APPOINTMENT_PREVIEW);
+  const availableCategories = new Set(experiences.map(experience => experience.category));
 
   return (
     <>
-      <section className="page-hero discovery-page-hero">
-        <div className="kicker">Vivi il territorio</div>
-        <h1>Esperienze BIMARIS</h1>
-        <p>
-          Non un elenco di attività, ma una selezione di modi autentici per vivere Messina e il suo territorio: mare, sapori, natura, cultura e saperi locali.
-        </p>
+      <section className="ux-brand-05-hero ux-brand-05-hero--compact">
+        <h1>{selected === "esperienze" ? offer.experiencesTitle : offer.bothTitle}</h1>
+        <p>{offer.experiencesLead}</p>
+        {selected !== "esperienze" && <p>{offer.eventsLead}</p>}
       </section>
 
-      <section className="section sand discovery-page-first">
-        <div className="section-head">
-          <div>
-            <div className="kicker">Cosa vuoi fare?</div>
-            <h2>Scegli come vivere il territorio.</h2>
+      <nav className="section experience-catalogue-nav" aria-label={t.viewsLabel}>
+        {views.map(view => <Link
+          key={view.value}
+          href={view.href}
+          aria-current={selected === view.value ? "page" : undefined}
+        >{t.views[view.value]}</Link>)}
+      </nav>
+
+      {showAppointments && (
+        <section className={`section experience-catalogue-section${nextAppointments.length === 0 ? " experience-appointments-empty" : ""}`} aria-labelledby="public-appointments-heading">
+          <div className="section-head">
+            <h2 id="public-appointments-heading">{t.nextEvents}</h2>
+            {nextAppointments.length > 0 && <p>{t.nextEventsLead}</p>}
           </div>
-          <p>Le categorie definiscono il tipo di esperienza. Le singole proposte compariranno solo dopo la selezione degli operatori BIMARIS.</p>
+          {nextAppointments.length === 0 ? <p>{t.noEvents}</p> : (
+            <div className="cards">
+              {nextAppointments.map(item => <article className="card card-hit-area" key={item.id}>
+                <div className="card-body">
+                  <p><strong>{dayHeadingLabel(listingDay(item, now), now, lang)}</strong>{cardWhen(item, now, lang) ? ` · ${cardWhen(item, now, lang)}` : ""}</p>
+                  <h3>{item.title}</h3>
+                  {shortPlace(item.location) && <p>{shortPlace(item.location)}</p>}
+                  <Link className="text-link card-primary-link" href={`/eventi/${item.id}`} aria-label={`${t.open} ${item.title}`}>{t.openEvent}</Link>
+                </div>
+              </article>)}
+            </div>
+          )}
+          <div className="actions"><Link className="button" href="/eventi">{t.allEvents}</Link></div>
+        </section>
+      )}
+
+      {showExperiences && <>
+      <section className="section sand discovery-page-first experience-catalogue-section">
+        <div className="section-head">
+          <h2 className="public-discovery-section-title">{t.chooseCategory}</h2>
         </div>
 
         <div className="cards">
           {experienceCategories.map(category => (
-            <article className="card" key={category.slug}>
+            <Link
+              className="card experience-category-card public-discovery-card"
+              href={`/esperienze?tipo=esperienze&categoria=${encodeURIComponent(category.slug)}#esperienze-disponibili`}
+              key={category.slug}
+              aria-labelledby={`experience-category-${category.slug}`}
+            >
               <div className="card-body">
-                <div className="kicker">{availableCategories.has(category.slug) ? "Esperienze disponibili" : "Categoria BIMARIS"}</div>
-                <h3>{category.title}</h3>
-                <p>{category.text}</p>
-                {availableCategories.has(category.slug) && <a className="text-link" href="#esperienze-disponibili">Vedi le proposte →</a>}
+                <div className="kicker">{availableCategories.has(category.slug) ? t.available : t.noneAvailable}</div>
+                <h3 id={`experience-category-${category.slug}`}>{lang === "en" ? category.titleEn : category.title}</h3>
+                <p>{lang === "en" ? category.textEn : category.text}</p>
+                <span className="text-link" aria-hidden="true">
+                  {availableCategories.has(category.slug) ? t.seeOffers : t.openCategory} →
+                </span>
               </div>
-            </article>
+            </Link>
           ))}
         </div>
       </section>
-
-      <section className="section" id="esperienze-disponibili">
-        <div className="section-head">
-          <div>
-            <div className="kicker">Selezione BIMARIS</div>
-            <h2>{experiences.length > 0 ? "Esperienze disponibili." : "La selezione delle esperienze."}</h2>
+        <section className="section experience-catalogue-section" id="esperienze-disponibili" aria-labelledby="public-experiences-heading">
+          <div className="section-head">
+            <h2 id="public-experiences-heading">{t.experiences}</h2>
+            <p>{t.experiencesLead}</p>
           </div>
-          <p>{experiences.length > 0 ? "Filtra le proposte per categoria e territorio e scopri l'operatore che le realizza." : "Ogni esperienza sarà pubblicata solo dopo la verifica della realtà che la propone e della sua coerenza con il territorio."}</p>
-        </div>
-
-        {experiences.length > 0 ? (
-          <ExperienceExplorer experiences={experiences} />
-        ) : (
-          <div className="detail-panel">
-            <div className="kicker">Prima della pubblicazione</div>
-            <h3>Stiamo costruendo la rete di esperienze BIMARIS.</h3>
-            <p>
-              Le attività non vengono inserite automaticamente: selezioniamo operatori, produttori e realtà locali in base a qualità, autenticità e legame con Messina e il suo territorio.
-            </p>
-            <div className="actions">
-              <Link className="button" href="/operatori/candidatura">Presenta la tua candidatura</Link>
-            </div>
-          </div>
-        )}
-      </section>
+          <ExperienceExplorer experiences={experiences} initialCategory={initialCategory} />
+          {experiences.length === 0 && <div className="actions">
+            <Link className="text-link" href="/operatori/candidatura">{t.apply}</Link>
+          </div>}
+        </section>
+      </>}
     </>
   );
 }

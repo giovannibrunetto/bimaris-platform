@@ -1,107 +1,73 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getPublishedCultureEntries } from "@/data/live";
-import { historicalPeriodLabel } from "@/lib/historical-periods";
+import { bilingual } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n-server";
+import "./culture-compact.css";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+const text = bilingual({
+  it: {
+    metaTitle: "Cultura a Messina | BIMARIS",
+    metaDescription: "Lasciati raccontare Messina attraverso epoche e storie collegate, oppure esplora liberamente monumenti, musei e luoghi culturali selezionati da BIMARIS.",
+    title: "Cultura",
+    lead: "Scopri la storia di Messina attraverso i racconti o esplora i suoi monumenti, musei e architetture.",
+    storyKicker: "L'esperienza editoriale BIMARIS",
+    storyTitle: "Ti racconto la storia di Messina",
+    storyText: "Segui le epoche della città attraverso i luoghi che raccontano come Messina è cambiata nel tempo.",
+    storyCta: "Inizia il racconto →",
+    placesKicker: "Esplorazione libera",
+    placesTitle: "Esplora i monumenti",
+    placesText: "Scegli un luogo e scopri la sua storia nella scheda dedicata.",
+    placesCta: "Esplora i luoghi →",
+  },
+  en: {
+    metaTitle: "Culture in Messina | BIMARIS",
+    metaDescription: "Let Messina tell its story through connected periods and tales, or explore the monuments, museums and cultural sites selected by BIMARIS.",
+    title: "Culture",
+    lead: "Discover the history of Messina through its stories, or explore its monuments, museums and architecture.",
+    storyKicker: "A BIMARIS guided story",
+    storyTitle: "The story of Messina, told for you",
+    storyText: "Follow the city's history through the places that show how Messina changed over time.",
+    storyCta: "Start the story →",
+    placesKicker: "Explore freely",
+    placesTitle: "Explore the monuments",
+    placesText: "Choose a place and discover its history on its own page.",
+    placesCta: "Explore the places →",
+  },
+});
 
-export const metadata: Metadata = {
-  title: "Cultura a Messina | BIMARIS",
-  description: "Scopri monumenti, chiese, fontane, musei e luoghi culturali di Messina, con schede dedicate e percorsi storici.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = text[await getLang()];
+  return { title: t.metaTitle, description: t.metaDescription, alternates: { canonical: "/cultura" } };
+}
 
 export default async function CulturePage() {
-  const entries = await getPublishedCultureEntries();
-  const orderedEntries = [...entries].sort((a, b) => {
-    const yearA = a.historicalSortYear ?? 9999;
-    const yearB = b.historicalSortYear ?? 9999;
-    if (yearA !== yearB) return yearA - yearB;
-    return a.title.localeCompare(b.title, "it");
-  });
-
+  const t = text[await getLang()];
   return (
-    <>
-      <section className="page-hero discovery-page-hero">
-        <div className="kicker">Scopri Messina</div>
-        <h1>Cultura</h1>
-        <p>
-          Monumenti, architetture, musei e luoghi che raccontano Messina. Esplora liberamente le schede oppure scegli un percorso storico già costruito.
-        </p>
+    <div className="culture-page culture-landing-page">
+      <section className="page-hero discovery-page-hero ux-brand-05-hero ux-brand-05-hero--standard">
+        <h1>{t.title}</h1>
+        <p>{t.lead}</p>
       </section>
 
-      <section className="section sand discovery-page-first">
-        <div className="section-head">
-          <div>
-            <div className="kicker">Messina nel tempo</div>
-            <h2>Vuoi seguire la storia della città?</h2>
+      <div className="culture-entry-zone">
+        <section className="section culture-entry-section discovery-page-first">
+          <div className="culture-entry-grid">
+            <Link className="culture-entry-card culture-entry-card-story public-discovery-card" href="/ti-racconto-la-storia-di-messina">
+              <div className="kicker">{t.storyKicker}</div>
+              <h2>{t.storyTitle}</h2>
+              <p>{t.storyText}</p>
+              <span className="button">{t.storyCta}</span>
+            </Link>
+
+            <Link className="culture-entry-card culture-entry-card-places public-discovery-card" href="/cultura/monumenti">
+              <div className="kicker">{t.placesKicker}</div>
+              <h2>{t.placesTitle}</h2>
+              <p>{t.placesText}</p>
+              <span className="button">{t.placesCta}</span>
+            </Link>
           </div>
-          <p>
-            I percorsi storici raccolgono i monumenti per epoca e aprono direttamente l&apos;itinerario dedicato, senza aggiungere altri filtri alla pagina Cultura.
-          </p>
-        </div>
-        <Link className="text-link" href="/mappa/epoche">Scopri i percorsi storici →</Link>
-      </section>
-
-      <section className="section">
-        <div className="section-head">
-          <div>
-            <div className="kicker">Luoghi da scoprire</div>
-            <h2>Monumenti e cultura.</h2>
-          </div>
-          <p>
-            Tutti i luoghi culturali selezionati da BIMARIS in un unico spazio. Apri una scheda per conoscere il luogo e raggiungerlo.
-          </p>
-        </div>
-
-        <div className="cards">
-          {orderedEntries.map(entry => (
-            <article className="card culture-card" key={entry.id}>
-              <Link className="culture-card-link" href={`/cultura/${entry.slug}`}>
-                <div className="culture-card-media">
-                  {entry.imageUrl ? (
-                    <img
-                      src={entry.imageUrl}
-                      alt={entry.imageAlt ?? entry.title}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    <div className="culture-card-placeholder" />
-                  )}
-                  <span>{entry.category}</span>
-                </div>
-                <div className="card-body">
-                  <div className="eyebrow">
-                    {entry.primaryHistoricalPeriod === "trasversale"
-                      ? "Più epoche"
-                      : historicalPeriodLabel(entry.primaryHistoricalPeriod)}
-                  </div>
-                  <h3>{entry.title}</h3>
-                  <p>{entry.excerpt}</p>
-                  <span className="text-link">Scopri il luogo →</span>
-                </div>
-              </Link>
-              {entry.imageAuthor && entry.imageLicense && (
-                <div className="photo-credit">
-                  Foto: {entry.imageAuthor} · {entry.imageLicense}
-                </div>
-              )}
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="section dark">
-        <div className="section-head">
-          <div>
-            <div className="kicker">Esplora</div>
-            <h2>Guarda i luoghi sulla mappa.</h2>
-          </div>
-          <p>Apri la mappa generale di BIMARIS per vedere i punti di interesse e costruire il tuo percorso personale.</p>
-        </div>
-        <Link className="button" href="/mappa">Apri la mappa BIMARIS</Link>
-      </section>
-    </>
+        </section>
+      </div>
+    </div>
   );
 }

@@ -1,5 +1,7 @@
 export type TerritorySlug =
   | "messina-stretto"
+  | "area-ionica"
+  | "area-tirrenica"
   | "milazzo-tirrenica"
   | "nebrodi"
   | "isole-eolie";
@@ -28,7 +30,7 @@ export type Experience = {
   excerpt: string;
   description: string;
   territory: TerritorySlug;
-  /** Compatibility field for older public filters; new records are classified by interests + activities. */
+  /** Public category assigned from the stored category or the selected activities and interests. */
   category: CategorySlug;
   categoryName: string;
   interestKey?: string;
@@ -40,6 +42,7 @@ export type Experience = {
   operatorName: string;
   operatorSlug?: string;
   operatorWhatsapp?: string;
+  operatorPhone?: string;
   operatorWebsite?: string;
   operatorInstagram?: string;
   whySelected: string;
@@ -53,6 +56,24 @@ export type Experience = {
   longitude?: number;
   imageUrl?: string;
   imageAlt?: string;
+};
+
+export type CultureSource = {
+  label: string;
+  url: string;
+  sourceType?: string;
+  note?: string;
+};
+
+export type CultureImage = {
+  imageUrl: string;
+  altText?: string;
+  caption?: string;
+  author?: string;
+  license?: string;
+  sourceUrl?: string;
+  licenseUrl?: string;
+  isPrimary?: boolean;
 };
 
 export type CultureEntry = {
@@ -69,6 +90,7 @@ export type CultureEntry = {
   longitude?: number;
   sourceLabel?: string;
   sourceUrl?: string;
+  sources: CultureSource[];
   featured?: boolean;
   imageUrl?: string;
   imageAlt?: string;
@@ -76,6 +98,7 @@ export type CultureEntry = {
   imageLicense?: string;
   imageSourceUrl?: string;
   imageLicenseUrl?: string;
+  images: CultureImage[];
   primaryHistoricalPeriod?: HistoricalPeriodKey;
   historicalPeriods: HistoricalPeriodKey[];
   historicalPeriodNote?: string;
@@ -92,6 +115,7 @@ export type AnalyticsEventName =
   | "map_marker_click"
   | "map_custom_route_open_google"
   | "map_route_open_google"
+  | "route_open"
   | "village_custom_route_open_google"
   | "search"
   | "filter_used"

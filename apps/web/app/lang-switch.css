@@ -1,0 +1,11 @@
+/* Selettore di lingua IT | EN nella barra in alto (11 dicembre 2026). Sempre visibile, anche sul telefono. */
+.site-header .lang-switch { display: inline-flex; align-items: center; gap: 2px; margin-left: 18px; padding: 3px; border: 1px solid rgba(202,168,106,.45); border-radius: 999px; flex: 0 0 auto; }
+.site-header .lang-switch button { min-width: 38px; min-height: 32px; padding: 4px 9px; border: 0; border-radius: 999px; background: transparent; color: #f4f7f5; font: 700 12px/1 Arial, sans-serif; letter-spacing: .08em; cursor: pointer; }
+.site-header .lang-switch button[aria-pressed="true"] { background: #CAA86A; color: #032126; }
+.site-header .lang-switch button:hover:not([aria-pressed="true"]) { color: #CAA86A; }
+.site-header .lang-switch button:focus-visible { outline: 3px solid #fff7e8; outline-offset: 2px; }
+@media (min-width: 1101px) { .site-header .nav { margin-left: auto; } }
+@media (max-width: 1100px) {
+  .site-header .lang-switch { margin-left: auto; }
+  .site-header .mobile-menu { margin-left: 10px !important; }
+}

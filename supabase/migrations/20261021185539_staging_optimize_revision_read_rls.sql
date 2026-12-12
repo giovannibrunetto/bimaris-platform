@@ -1,0 +1,1 @@
+alter policy "operator members read own experience revisions" on public.experience_revisions using (exists (select 1 from public.operator_memberships membership where membership.operator_id=experience_revisions.operator_id and membership.user_id=(select auth.uid())));

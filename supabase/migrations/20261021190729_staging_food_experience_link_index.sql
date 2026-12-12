@@ -1,0 +1,1 @@
+create index if not exists staging_food_product_experiences_experience_idx on public.food_product_experiences(experience_id);

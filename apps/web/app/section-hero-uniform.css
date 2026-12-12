@@ -1,0 +1,149 @@
+/* BIMARIS — canonical primary section-header system.
+   Primary navigation pages share one hierarchy: kicker, sans-serif H1,
+   intro copy and spacing. Editorial headings inside the page remain serif. */
+
+.page-hero,
+.discovery-page-hero,
+.stories-page-hero,
+.bimaris-ambient-hero,
+.map-page-intro {
+  --section-title-size: clamp(40px, 3.2vw, 54px);
+  --section-kicker-size: 13px;
+  --section-intro-size: 17px;
+}
+
+/* Primary page kicker */
+.page-hero > .kicker,
+.discovery-page-hero > .kicker,
+.stories-page-hero > .kicker,
+.bimaris-ambient-hero > .kicker,
+.map-page-intro > .kicker {
+  margin: 0 0 14px !important;
+  color: #87642d !important;
+  font-size: var(--section-kicker-size) !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  letter-spacing: .18em !important;
+  text-transform: uppercase !important;
+}
+
+/* Primary H1: always sans-serif. Serif is reserved for editorial H2s. */
+.page-hero > h1,
+.discovery-page-hero > h1,
+.stories-page-hero > h1,
+.bimaris-ambient-hero > h1,
+.map-page-intro > h1 {
+  margin: 0 0 16px !important;
+  color: var(--bimaris-abyssal-teal) !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: var(--section-title-size) !important;
+  font-weight: 700 !important;
+  line-height: 1.06 !important;
+  letter-spacing: -.025em !important;
+}
+
+/* Primary intro */
+.page-hero > p,
+.discovery-page-hero > p,
+.stories-page-hero > p,
+.bimaris-ambient-hero > p,
+.map-page-intro > p {
+  max-width: 1180px !important;
+  margin: 0 !important;
+  color: #4f5e60 !important;
+  font-size: var(--section-intro-size) !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+}
+
+/* Borghi intentionally retains the dark territorial hero. Keep its text
+   contrast local so the shared light-hero system cannot override it. */
+.discovery-page-hero:not(.bimaris-ambient-hero) > .kicker {
+  color: #e0bd78 !important;
+}
+.discovery-page-hero:not(.bimaris-ambient-hero) > h1 {
+  color: #ffffff !important;
+}
+.discovery-page-hero:not(.bimaris-ambient-hero) > p {
+  color: #e2e8ed !important;
+}
+
+/* All discovery-section headers use the same tortora environment.
+   Cultura previously retained the old dark hero and therefore looked like
+   a different generation of the product. */
+.culture-page > .page-hero,
+.bimaris-ambient-hero,
+.stories-page-hero {
+  background: var(--bimaris-tortora) !important;
+  color: var(--bimaris-abyssal-teal) !important;
+}
+
+@media (min-width: 761px) {
+  .page-hero,
+  .discovery-page-hero,
+  .stories-page-hero,
+  .bimaris-ambient-hero {
+    padding-top: 40px !important;
+    padding-bottom: 38px !important;
+  }
+
+  /* Map is structurally not a .page-hero, so normalize its intro explicitly. */
+  .map-page-intro {
+    margin: 0 0 34px !important;
+  }
+
+  /* Cultura closing CTA: subordinate to editorial content, not a second hero. */
+  .culture-explore-section .section-head h2 {
+    font-size: 42px !important;
+    line-height: 1.04 !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .page-hero,
+  .discovery-page-hero,
+  .stories-page-hero,
+  .bimaris-ambient-hero,
+  .map-page-intro {
+    --section-title-size: clamp(32px, 9vw, 40px);
+    --section-kicker-size: 12px;
+    --section-intro-size: 15px;
+  }
+}
+
+/* Operator directory retains the dark BIMARIS hero: restore readable text
+   without changing the shared header system or other pages. */
+.page-hero.operators-directory-hero > h1 {
+  color: #ffffff !important;
+}
+.page-hero.operators-directory-hero > p {
+  color: #e2e8ed !important;
+}
+.page-hero.operators-directory-hero > .kicker {
+  color: #e0bd78 !important;
+}
+
+/* Experience details retain the dark hero. Override the shared light-header
+   typography only here to preserve accessible contrast on mobile and desktop. */
+.page-hero.experience-detail-hero > .kicker {
+  color: #e0bd78 !important;
+}
+.page-hero.experience-detail-hero > h1 {
+  color: #ffffff !important;
+}
+.page-hero.experience-detail-hero > p {
+  color: #e2e8ed !important;
+}
+
+/* Plain dark heroes (Privacy, Cookie, Note legali, itinerary and food details):
+   a11-foundation gives .page-hero a dark background, so the shared light-hero
+   text colours above made the title dark on dark. Restore light text there. */
+.page-hero:not(.discovery-page-hero):not(.bimaris-ambient-hero):not(.stories-page-hero):not(.ux-brand-05-hero) > h1 {
+  color: #ffffff !important;
+}
+.page-hero:not(.discovery-page-hero):not(.bimaris-ambient-hero):not(.stories-page-hero):not(.ux-brand-05-hero) > p {
+  color: #e2e8ed !important;
+}
+.page-hero:not(.discovery-page-hero):not(.bimaris-ambient-hero):not(.stories-page-hero):not(.ux-brand-05-hero) > .kicker {
+  color: #e0bd78 !important;
+}

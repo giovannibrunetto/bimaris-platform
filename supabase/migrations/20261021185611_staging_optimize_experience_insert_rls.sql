@@ -1,0 +1,1 @@
+alter policy "operator owners can create own experiences" on public.experiences with check (published=false and review_status='draft' and exists (select 1 from public.operator_memberships m where m.operator_id=experiences.operator_id and m.user_id=(select auth.uid()) and m.role in ('owner','manager')));

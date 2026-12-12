@@ -1,72 +1,111 @@
 import Link from "next/link";
+import { notEndedEventsFilter } from "@/lib/rome-time";
 import { redirect } from "next/navigation";
-import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { isAuthorizedAdmin } from "@/lib/admin-access";
 import { createServiceClient } from "@/lib/supabase/server";
+import "./admin-dashboard.css";
+import { loadPendingPublicationRevisions, loadReadyPublicationCounts } from "./ready-publication-counts";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function AdminPage() {
-  if (!(await isAdminAuthenticated())) redirect("/admin/login");
+  if (!(await isAuthorizedAdmin())) redirect("/admin/login");
   const db = createServiceClient();
   if (!db) throw new Error("Supabase non configurato");
 
-  const [appsRes, opsRes, expsRes, revsRes, opRevsRes, itinsRes, eventsRes] = await Promise.all([
+  const [appsRes, opsRes, pendingExpsRes, onlineExpsRes, revsRes, opRevsRes, eventsRes, allEventsRes, publicationCounts] = await Promise.all([
     db.from("operator_applications").select("id", { count: "exact", head: true }).in("status", ["new", "reviewing"]),
     db.from("operators").select("id", { count: "exact", head: true }).eq("published", true),
-    db.from("experiences").select("id,published,review_status"),
-    db.from("experience_revisions").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    db.from("experiences").select("id").neq("experience_origin","bimaris").in("review_status", ["pending", "submitted"]).eq("published",false),
+    db.from("experiences").select("id", { count: "exact", head: true }).eq("published", true),
+    loadPendingPublicationRevisions(),
     db.from("operator_revisions").select("id", { count: "exact", head: true }).eq("status", "pending"),
-    db.from("itineraries").select("published"),
-    db.from("events").select("id", { count: "exact", head: true }).eq("verification_status", "pending"),
+    db.from("events").select("id", { count: "exact", head: true }).eq("verification_status", "pending").eq("published", false).or(notEndedEventsFilter()),
+    db.from("events").select("id", { count: "exact", head: true }),
+    loadReadyPublicationCounts(),
   ]);
+
+  if ([appsRes,opsRes,pendingExpsRes,onlineExpsRes,revsRes,opRevsRes,eventsRes,allEventsRes].some(result => result.error)) {
+    throw new Error("Impossibile caricare i contatori della dashboard amministrativa");
+  }
 
   const pendingApps = appsRes.count ?? 0;
   const pendingRevs = revsRes.count ?? 0;
   const pendingProfileRevs = opRevsRes.count ?? 0;
   const pendingEvents = eventsRes.count ?? 0;
-  const exps = expsRes.data ?? [];
-  const itins = itinsRes.data ?? [];
-  const pendingExperiences = exps.filter((x: any) => x.review_status === "pending" || x.review_status === "submitted").length;
+  const { eventsToPublish, experiencesToPublish, editorialToPublish, readyToPublish } = publicationCounts;
+  const pendingRevisionIds=new Set((revsRes.data??[]).map(revision=>revision.experience_id));
+  const pendingExperiences = (pendingExpsRes.data??[]).filter(item=>!pendingRevisionIds.has(item.id)).length;
   const pendingOperatorArea = pendingRevs + pendingExperiences + pendingProfileRevs;
   const onlineOperators = opsRes.count ?? 0;
-  const onlineExperiences = exps.filter((x: any) => x.published).length;
-  const onlineItineraries = itins.filter((x: any) => x.published).length;
+  const onlineExperiences = onlineExpsRes.count ?? 0;
+  const acquiredAppointments = allEventsRes.count ?? 0;
 
-  const metric = (href: string, label: string, value: number, attention = false) => (
-    <Link href={href} aria-label={`Apri ${label}`} style={{ display: "block", minWidth: 0, padding: "18px 16px", borderRadius: 18, background: attention && value > 0 ? "#fff7f4" : "rgba(255,255,255,.72)", border: attention && value > 0 ? "1px solid rgba(143,47,36,.35)" : "1px solid rgba(16,24,32,.08)", boxShadow: "0 8px 24px rgba(7,24,35,.04)", textDecoration: "none", color: "inherit", cursor: "pointer" }}>
-      <strong style={{ display: "block", fontFamily: "Georgia,serif", fontSize: 32, lineHeight: 1, color: attention && value > 0 ? "#8f2f24" : "#0b2638", marginBottom: 7 }}>{value}</strong>
-      <span style={{ fontSize: 13, lineHeight: 1.25, color: "#59636b", fontWeight: 700 }}>{label}</span>
-    </Link>
-  );
+  const reviewBreakdown = [
+    { count: pendingApps, singular: "candidatura", plural: "candidature" },
+    { count: pendingProfileRevs, singular: "modifica al profilo", plural: "modifiche ai profili" },
+    { count: pendingExperiences + pendingRevs, singular: "esperienza", plural: "esperienze" },
+    { count: pendingEvents, singular: "evento", plural: "eventi" },
+  ].filter(item => item.count > 0).map(item => `${item.count} ${item.count === 1 ? item.singular : item.plural}`).join(" · ");
+  const workItems = [
+    {href:"/admin/contenuti",label:"Contenuti da esaminare",description:reviewBreakdown || "Nessuna pratica in attesa",value:pendingApps+pendingOperatorArea+pendingEvents},
+    {href:"/admin/eventi#pending-events",label:"Eventi da esaminare",description:pendingEvents>0?"Trovati dal MAI, inseriti a mano o proposti dagli operatori":"Nessun evento in attesa · puoi inserirne uno tu",value:pendingEvents},
+    {href:"/admin/eventi/nuovo",label:"Inserisci eventi",description:"Un evento con il modulo guidato o molti insieme da un file CSV",value:null as number|null},
+    {href:"/admin/attivita?view=ready",label:"Contenuti pronti da pubblicare",description:readyToPublish>0?`${experiencesToPublish} esperienze · ${eventsToPublish} eventi · ${editorialToPublish} editoriali`:"Nessun contenuto pronto",value:readyToPublish},
+  ];
+  const statusItems = [
+    { href: "/admin/operatori", label: "Operatori online", value: onlineOperators },
+    { href: "/admin/attivita?tipo=esperienze", label: "Esperienze online", value: onlineExperiences },
+    { href: "/admin/attivita?view=acquisiti", label: "Eventi acquisiti", value: acquiredAppointments },
+  ];
 
-  return <>
-    <section style={{ position: "relative", overflow: "hidden", padding: "clamp(34px,6vw,66px) 6vw", background: "radial-gradient(circle at 88% 8%,rgba(202,168,106,.20),transparent 30%),linear-gradient(135deg,#0b2638,#061624 64%,#02090f)", color: "#fff", borderBottom: "1px solid rgba(202,168,106,.28)" }}>
-      <div style={{ maxWidth: 1180, margin: "0 auto", position: "relative", zIndex: 1 }}>
-        <div className="kicker">Area privata · Amministrazione</div>
-        <h1 style={{ fontFamily: "Georgia,serif", fontWeight: 500, fontSize: "clamp(38px,7vw,64px)", lineHeight: 1, letterSpacing: "-.02em", margin: "10px 0 12px", color: "#fff" }}>Dashboard BIMARIS</h1>
-        <p style={{ maxWidth: 650, margin: 0, color: "#c8d1d6", fontSize: "clamp(14px,2vw,17px)", lineHeight: 1.55 }}>Il centro operativo di BIMARIS. Le attività che richiedono attenzione sono raccolte qui.</p>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 22 }}><Link className="button" href="/" style={{ padding: "11px 18px" }}>Apri il sito</Link><form method="post" action="/api/admin/logout"><button type="submit" style={{ padding: "10px 18px", borderRadius: 999, border: "1px solid #caa86a", background: "#fff", color: "#17110d", fontWeight: 800, cursor: "pointer" }}>Esci</button></form></div>
+  return <div className="admin-dashboard">
+    <section className="admin-dashboard__overview" aria-label="Riepilogo amministrativo">
+      <div className="admin-dashboard__container">
+        <div className="admin-dashboard__workspace">
+          <section className="admin-dashboard__workpanel" aria-labelledby="admin-work-heading">
+            <div className="admin-dashboard__panel-heading">
+              <h2 id="admin-work-heading">Azioni richieste</h2>
+            </div>
+            <div className="admin-dashboard__tasklist">
+              {workItems.map(item => <Link key={item.href} href={item.href} className="admin-dashboard__task">
+                <span className="admin-dashboard__task-copy">
+                  <strong>{item.label}</strong>
+                  <small>{item.description}</small>
+                </span>
+                {item.value === null ? <span className="admin-dashboard__task-count" aria-hidden="true">+</span> : <span className={`admin-dashboard__task-count${item.value > 0 ? " admin-dashboard__task-count--pending" : ""}`}>{item.value}</span>}
+                <span className="admin-dashboard__task-arrow" aria-hidden="true">→</span>
+              </Link>)}
+            </div>
+          </section>
+
+          <section className="admin-dashboard__sidepanel" aria-labelledby="admin-status-heading">
+            <div className="admin-dashboard__panel-heading">
+              <h2 id="admin-status-heading">Stato della piattaforma</h2>
+            </div>
+            <ul className="admin-dashboard__live-list">
+              {statusItems.map(item => <li key={item.label}>
+                <Link href={item.href} className="admin-dashboard__live-item">
+                  <strong>{item.value}</strong><span>{item.label}</span><span aria-hidden="true">→</span>
+                </Link>
+              </li>)}
+            </ul>
+          </section>
+          <section className="admin-dashboard__workpanel" aria-labelledby="admin-editorial-heading" style={{ gridColumn: "1 / -1" }}>
+            <div className="admin-dashboard__panel-heading">
+              <h2 id="admin-editorial-heading">Archivio editoriale</h2>
+            </div>
+            <Link href="/admin/archivio-editoriale" className="admin-dashboard__task" style={{ gridTemplateColumns: "minmax(0, 1fr) auto" }}>
+              <span className="admin-dashboard__task-copy">
+                <strong>Gestisci le schede Cultura</strong>
+                <small>Bozze, anteprime e pubblicazione</small>
+              </span>
+              <span className="admin-dashboard__task-arrow" aria-hidden="true">→</span>
+            </Link>
+          </section>
+        </div>
       </div>
     </section>
-    <section style={{ background: "var(--sand)", padding: "clamp(30px,5vw,54px) 6vw clamp(36px,6vw,66px)" }}>
-      <div style={{ maxWidth: 1180, margin: "0 auto" }}>
-        <div style={{ marginBottom: 22 }}><div className="kicker">Quadro operativo</div><h2 style={{ fontFamily: "Georgia,serif", fontWeight: 500, fontSize: "clamp(34px,5vw,50px)", margin: "7px 0 8px", lineHeight: 1 }}>Gestione BIMARIS</h2><p style={{ maxWidth: 650, color: "var(--muted)", lineHeight: 1.55, margin: 0 }}>Le voci evidenziate segnalano attività da esaminare. Ogni riquadro porta direttamente alla relativa area di gestione.</p></div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 10 }}>
-          {metric("/admin/candidature", "Candidature da gestire", pendingApps, true)}
-          {metric("/admin/operatori", "Operatori / Esperienze da gestire", pendingOperatorArea, true)}
-          {metric("/admin/eventi", "Eventi da verificare", pendingEvents, true)}
-          {metric("/admin/operatori", "Operatori online", onlineOperators)}
-          {metric("/admin/esperienze", "Esperienze online", onlineExperiences)}
-          {metric("/admin/itinerari", "Itinerari online", onlineItineraries)}
-        </div>
-        <div style={{ display: "flex", gap: 18, flexWrap: "wrap", marginTop: 18, paddingTop: 16, borderTop: "1px solid rgba(16,24,32,.10)" }}>
-          <Link className="text-link" href="/admin/candidature">Candidature →</Link>
-          <Link className="text-link" href="/admin/operatori">Operatori ed Esperienze →</Link>
-          <Link className="text-link" href="/admin/eventi">Eventi →</Link>
-          <Link className="text-link" href="/admin/itinerari">Itinerari →</Link>
-        </div>
-      </div>
-    </section>
-  </>;
+  </div>;
 }

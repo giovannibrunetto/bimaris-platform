@@ -1,0 +1,1 @@
+alter policy "operator members read own experience participants" on public.experience_operators using (exists (select 1 from public.experiences e join public.operator_memberships m on m.operator_id=e.operator_id where e.id=experience_operators.experience_id and m.user_id=(select auth.uid())));
