@@ -1,5 +1,6 @@
 "use client";
 
+import {parseCoordinates} from "./coordinates";
 import {useEffect,useRef,useState} from "react";
 
 declare global {interface Window {google?:any}}
@@ -39,6 +40,9 @@ async function googleMaps():Promise<any>{
 }
 
 export default function ExperienceLocationPicker({value,onChange,culture=false}:{value:ExperienceLocation;onChange:(next:ExperienceLocation)=>void;culture?:boolean}){
+ const mapsConfigured=Boolean(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY);
+ const [latInput,setLatInput]=useState("");
+ const [lngInput,setLngInput]=useState("");
  const [query,setQuery]=useState(value.meetingPoint);
  const addressInput=useRef<HTMLInputElement>(null);
  const [suggestionsDismissed,setSuggestionsDismissed]=useState(false);
@@ -62,7 +66,7 @@ export default function ExperienceLocationPicker({value,onChange,culture=false}:
   const term=query.trim();
   const isConfirmed=term===value.meetingPoint.trim()&&value.latitude!==""&&value.longitude!=="";
   const active=++requestId.current;
-  if(term.length<4||isConfirmed){setResults([]);setSearchState("idle");setBusy(false);return;}
+  if(!process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY||term.length<4||isConfirmed){setResults([]);setSearchState("idle");setBusy(false);return;}
   setSearchState("searching");
   const timer=window.setTimeout(async()=>{
    setBusy(true);
@@ -116,6 +120,7 @@ export default function ExperienceLocationPicker({value,onChange,culture=false}:
 
  const confirmed=value.latitude!==""&&value.longitude!==""&&Number.isFinite(Number(value.latitude))&&Number.isFinite(Number(value.longitude));
  const changeQuery=(next:string)=>{
+  setLatInput("");setLngInput("");
   setSuggestionsDismissed(false);
   setQuery(next);setResults([]);setError("");setSearchState("idle");
   // Re-entering an unchanged saved address must not invalidate its confirmed coordinates.
@@ -143,10 +148,28 @@ export default function ExperienceLocationPicker({value,onChange,culture=false}:
   {results.length>0&&<div className="location-results" aria-label="Suggerimenti Google Maps"><p>Scegli il luogo corretto tra i suggerimenti Google Maps:</p>{results.map((item,i)=><button type="button" key={item.placeId||String(i)} onClick={()=>{requestId.current++;onChange({...value,meetingPoint:item.address,googleMapsPlaceId:item.placeId,latitude:String(item.latitude),longitude:String(item.longitude)});setQuery(item.address);addressInput.current?.focus();setResults([]);setSearchState("idle");}}>{item.address} — Seleziona</button>)}</div>}
    </div>}
   </div>
-  <p id="location-search-guidance" className="location-guidance">{culture ? "Digita almeno 4 caratteri per cercare il luogo oppure inserisci le coordinate manualmente." : "Scrivi almeno 4 caratteri: i suggerimenti Google Maps compariranno automaticamente. Se il luogo non compare, indicalo sulla mappa."}</p>
-  <div className="location-actions">
+  <p id="location-search-guidance" className="location-guidance">{!mapsConfigured ? "Inserisci il nome del luogo e conferma le coordinate decimali." : culture ? "Digita almeno 4 caratteri per cercare il luogo oppure inserisci le coordinate manualmente." : "Scrivi almeno 4 caratteri: i suggerimenti Google Maps compariranno automaticamente. Se il luogo non compare, indicalo sulla mappa."}</p>
+  {!mapsConfigured&& !confirmed && <fieldset className="manual-location">
+   <legend>Coordinate del punto di ritrovo</legend>
+   <p>La mappa non è disponibile. Inserisci le coordinate del luogo indicato, in gradi decimali.</p>
+   <label>Latitudine<input inputMode="decimal" placeholder="Es. 38,1938" value={latInput} onChange={e=>{setLatInput(e.target.value);setMapError("")}}/></label>
+   <label>Longitudine<input inputMode="decimal" placeholder="Es. 15,5540" value={lngInput} onChange={e=>{setLngInput(e.target.value);setMapError("")}}/></label>
+   {mapError&&<p role="alert">{mapError}</p>}
+   <button type="button" onClick={()=>{
+    const point=parseCoordinates(latInput,lngInput);
+    if(!query.trim())return setMapError("Inserisci il nome del luogo.");
+    if(!point)return setMapError("Verifica la latitudine (da −90 a 90) e la longitudine (da −180 a 180).");
+    onChange({...value,meetingPoint:query.trim(),googleMapsPlaceId:"",...point});
+    setMapError("");
+   }}>Conferma coordinate</button>
+  </fieldset>}
+  {!mapsConfigured&&confirmed&&<button type="button" onClick={()=>{
+   setLatInput(value.latitude);setLngInput(value.longitude);
+   onChange({...value,googleMapsPlaceId:"",latitude:"",longitude:""});
+  }}>Modifica coordinate</button>}
+  {mapsConfigured&&<div className="location-actions">
    <button type="button" onClick={()=>{setMapOpen(v=>!v);setMapError("");setPending(null)}}>{mapOpen?"Chiudi la mappa":"Indica il punto sulla mappa"}</button>
-  </div>
+  </div>}
   {mapOpen&&<div className="manual-location">
    <p>Individua il luogo reale, tocca la mappa e, se necessario, trascina il segnaposto.{!culture&&" Per un trekking scegli il punto di partenza o ritrovo, non il centro della località."}</p>
    <div ref={mapElement} className="manual-location-map" role="region" aria-label="Mappa per selezionare il punto geografico"/>

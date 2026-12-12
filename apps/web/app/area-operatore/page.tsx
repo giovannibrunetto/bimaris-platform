@@ -106,7 +106,7 @@ export default async function OperatorAreaPage({searchParams}:{searchParams:Prom
     collaborationCount={pendingCollaborations.length}
     requests={<ExperienceRequestInbox items={requestsByOperator.get(operator_id)??[]} canManage={canManage} unavailable={Boolean(requestError)}/>}
     requestCount={(requestsByOperator.get(operator_id)??[]).filter(r=>r.status==="new").length}
-    collaborations={b2bEnabledOperatorIds.has(operator_id)||Boolean(params.collaboration)?<div className="operator-collaboration-section">
+    collaborations={(canManage&&pendingCollaborations.length>0)||b2bEnabledOperatorIds.has(operator_id)||Boolean(params.collaboration)?<div className="operator-collaboration-section">
       <div className="operator-collaboration-intro"><h2>Le tue collaborazioni</h2><p>Qui puoi gestire le richieste ricevute e trovare nuove opportunità nella rete BIMARIS.</p><a className="button action-open" href={`/area-operatore/network-b2b?operatore=${encodeURIComponent(operator.slug)}`}>Vai alla rete di operatori</a></div>
       {canManage&&<CollaborationInbox operatorId={operator_id} items={pendingCollaborations}/>}
      </div>:undefined}
